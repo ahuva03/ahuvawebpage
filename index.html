@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atlas of Work</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<style>
+/* Option C: MapLibre globe with live hillshade + 3D terrain. Same chrome as index.html. Palette: black / deep green / brown-grey. */
+:root {
+  --bg: #090B09;
+  --fg: #E2DCD2;
+  --muted: #8A8074;
+  --line: rgba(196, 185, 170, 0.12);
+  --panel: rgba(9, 11, 9, 0.88);
+  --font: "JetBrains Mono", ui-monospace, monospace;
+  --sl: env(safe-area-inset-left, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+  --st: env(safe-area-inset-top, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--fg); font: 14px var(--font);
+  overflow: hidden; -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+#map { position: fixed; inset: 0; background: var(--bg); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+:focus-visible { outline: 1px solid var(--fg); outline-offset: 4px; }
+
+.brand { position: fixed; top: calc(22px + var(--st)); left: calc(24px + var(--sl)); display: grid; gap: 4px; font-size: 12px; }
+.brand b { font-weight: 500; letter-spacing: 0.02em; }
+.brand span { color: var(--muted); }
+
+.now { position: fixed; left: calc(24px + var(--sl)); bottom: calc(86px + var(--sb)); display: grid; gap: 8px; max-width: min(360px, calc(100vw - 48px)); }
+.count { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+.year { font-size: clamp(56px, 8vw, 96px); font-weight: 300; line-height: 0.9; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.trip { font-size: 12px; color: var(--muted); min-height: 1.4em; }
+.trip b { font-weight: 500; color: var(--fg); }
+.list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
+.list button { display: flex; justify-content: space-between; gap: 16px; width: 100%; text-align: left; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.list button span:last-child { color: var(--muted); white-space: nowrap; }
+.list button:hover span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+
+.rail { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 calc(24px + var(--sr)) calc(22px + var(--sb)) calc(24px + var(--sl)); overflow-x: auto; }
+.rail ol { position: relative; list-style: none; margin: 0; padding: 20px 0 0; display: flex; justify-content: space-between; min-width: 480px; }
+.track, .fill { position: absolute; top: 23px; left: 3px; height: 1px; }
+.track { right: 3px; background: var(--line); }
+.fill { background: var(--fg); transition: width .6s ease; }
+.rail button { position: relative; display: grid; justify-items: start; gap: 9px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rail .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--bg); border: 1px solid var(--muted); transition: all .3s; }
+.rail li.past .dot { background: var(--muted); }
+.rail li[aria-current="step"] .dot { background: var(--fg); border-color: var(--fg); transform: scale(1.3); }
+.rail li[aria-current="step"] button { color: var(--fg); }
+
+
+.card { position: fixed; top: calc(110px + var(--st)); right: calc(24px + var(--sr)); width: min(300px, calc(100vw - 48px)); max-height: calc(100% - 230px - var(--st) - var(--sb)); overflow: auto; background: var(--panel); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 2px; padding: 20px; display: grid; gap: 12px; }
+.card h2 { margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+.card .meta { font-size: 12px; color: var(--muted); display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+.card p { margin: 0; font-size: 13px; line-height: 1.6; }
+.card .close { position: absolute; top: 10px; right: 12px; font-size: 18px; color: var(--muted); }
+.card .close:hover { color: var(--fg); }
+.card .cta { justify-self: start; font-size: 12px; border-bottom: 1px solid var(--fg); padding-bottom: 2px; }
+
+.tip { position: fixed; pointer-events: none; font-size: 12px; background: var(--panel); color: var(--fg); padding: 6px 9px; border: 1px solid var(--line); border-radius: 2px; transform: translate(12px, -50%); white-space: nowrap; }
+.tip span { color: var(--muted); }
+
+/* MapLibre attribution: required, kept quiet */
+.maplibregl-ctrl-attrib { background: transparent !important; font: 10px var(--font); }
+.maplibregl-ctrl-attrib, .maplibregl-ctrl-attrib a { color: var(--muted) !important; }
+.maplibregl-ctrl-bottom-right { bottom: calc(60px + var(--sb)); }
+.maplibregl-ctrl-attrib-button { filter: invert(1) opacity(.5); }
+
+@media (max-width: 760px) {
+  .brand span { display: none; }
+  .now { left: calc(16px + var(--sl)); }
+  .list { display: none; }
+  .card { top: auto; left: calc(16px + var(--sl)); right: calc(16px + var(--sr)); bottom: calc(80px + var(--sb)); width: auto; max-height: 55%; }
+  .rail { padding-left: calc(16px + var(--sl)); padding-right: calc(16px + var(--sr)); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div id="map" aria-label="Interactive terrain globe of project locations" role="img"></div>
+
+<div class="brand">
+  <b>Atlas of Work</b>
+  <span>Drag to turn · Scroll for next year</span>
+</div>
+
+<section class="now" aria-live="polite">
+  <div class="count" id="count"></div>
+  <div class="year" id="year">2019</div>
+  <div class="trip" id="trip"></div>
+  <ul class="list" id="list"></ul>
+</section>
+
+<nav class="rail" aria-label="Timeline">
+  <ol id="rail"><span class="track"></span><span class="fill" id="fill"></span></ol>
+</nav>
+
+<article class="card" id="card" hidden>
+  <button class="close" id="close" aria-label="Close details">×</button>
+  <div class="count" id="c-year"></div>
+  <h2 id="c-title"></h2>
+  <div class="meta"><span id="c-place"></span><span id="c-coord"></span><span id="c-role"></span></div>
+  <p id="c-text"></p>
+  <button class="cta">View case study</button>
+</article>
+
+<div class="tip" id="tip" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script>
+const LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation.';
+const P = [
+  { year: 2019, city: 'Lisbon',      country: 'Portugal',    lat: 38.72, lng: -9.14,   title: 'Lorem Ipsum Pavilion', role: 'Lead designer' },
+  { year: 2019, city: 'Casablanca',  country: 'Morocco',     lat: 33.57, lng: -7.59,   title: 'Dolor Sit Market',     role: 'Consultant' },
+  { year: 2020, city: 'Cairo',       country: 'Egypt',       lat: 30.04, lng: 31.24,   title: 'Consectetur Commons',  role: 'Project lead' },
+  { year: 2021, city: 'Mumbai',      country: 'India',       lat: 19.08, lng: 72.88,   title: 'Adipiscing Atelier',   role: 'Creative director' },
+  { year: 2021, city: 'Bengaluru',   country: 'India',       lat: 12.97, lng: 77.59,   title: 'Eiusmod Labs',         role: 'Engineer' },
+  { year: 2022, city: 'Bangkok',     country: 'Thailand',    lat: 13.76, lng: 100.50,  title: 'Tempor Harbour',       role: 'Lead designer' },
+  { year: 2023, city: 'Tokyo',       country: 'Japan',       lat: 35.68, lng: 139.69,  title: 'Incididunt House',     role: 'Partner' },
+  { year: 2023, city: 'Seoul',       country: 'South Korea', lat: 37.57, lng: 126.98,  title: 'Labore Gallery',       role: 'Advisor' },
+  { year: 2024, city: 'Taipei',      country: 'Taiwan',      lat: 25.03, lng: 121.57,  title: 'Magna Aliqua Hall',    role: 'Project lead' },
+  { year: 2025, city: 'Vancouver',   country: 'Canada',      lat: 49.28, lng: -123.12, title: 'Veniam Waterfront',    role: 'Lead designer' },
+  { year: 2026, city: 'Mexico City', country: 'Mexico',      lat: 19.43, lng: -99.13,  title: 'Exercitation Plaza',   role: 'Creative director' },
+];
+
+// Framing: pitched camera puts the location mid-screen, 1.5x closer than the full-northern-globe view.
+// MapLibre's globe grows by 1/cos(lat) at a fixed zoom, so zoom is corrected per latitude to keep its size constant.
+// zoom0 = 3.84 (whole northern globe, top edge 14px at 1440x900) + log2(1.5) -> default view 1.5x closer.
+// MapLibre zoom is in pixels, so scale it by the window vs the 1440x900 reference; the larger ratio keeps the screen covered.
+const VIEW = { zoom0: 3.84 + Math.log2(1.5), pitch: 22, ref: [1440, 900] };
+const fit = () => Math.log2(Math.max(innerWidth / VIEW.ref[0], innerHeight / VIEW.ref[1]));
+const baseZoom = lat => VIEW.zoom0 + fit() + Math.log2(Math.cos(lat * Math.PI / 180));
+const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';   // Tilezen/AWS open terrain tiles
+
+const years = [...new Set(P.map(p => p.year))].sort();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+let i = 0, cur = years[0], lock = false, raf = 0, landing = null;
+
+// --- Great-circle maths (same as index.html) ---
+const R = Math.PI / 180;
+const vec = p => [Math.cos(p.lat * R) * Math.cos(p.lng * R), Math.cos(p.lat * R) * Math.sin(p.lng * R), Math.sin(p.lat * R)];
+const angle = (a, b) => { const u = vec(a), v = vec(b); return Math.acos(Math.min(1, Math.max(-1, u[0] * v[0] + u[1] * v[1] + u[2] * v[2]))); };
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function slerp(a, b, e) {
+  const u = vec(a), v = vec(b), ang = angle(a, b), s = Math.sin(ang);
+  const k1 = s > 1e-3 ? Math.sin((1 - e) * ang) / s : 1 - e, k2 = s > 1e-3 ? Math.sin(e * ang) / s : e;
+  const x = k1 * u[0] + k2 * v[0], y = k1 * u[1] + k2 * v[1], z = k1 * u[2] + k2 * v[2];
+  return { lat: Math.atan2(z, Math.hypot(x, y)) / R, lng: Math.atan2(y, x) / R };
+}
+const legLine = (a, b, n = 96) => Array.from({ length: n + 1 }, (_, j) => { const p = slerp(a, b, j / n); return [p.lng, p.lat]; });
+const fc = features => ({ type: 'FeatureCollection', features });
+
+// Lat/long grid every 15°, densified so lines follow the globe's curve
+function graticule() {
+  const lines = [];
+  for (let lng = -180; lng < 180; lng += 15) lines.push(Array.from({ length: 81 }, (_, k) => [lng, -80 + k * 2]));
+  for (let lat = -75; lat <= 75; lat += 15) lines.push(Array.from({ length: 181 }, (_, k) => [-180 + k * 2, lat]));
+  return fc(lines.map(c => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: c } })));
+}
+
+const map = new maplibregl.Map({
+  container: 'map',
+  center: [P[0].lng, P[0].lat], zoom: baseZoom(P[0].lat), pitch: VIEW.pitch,
+  scrollZoom: false, keyboard: false,      // wheel = timeline, arrows = timeline
+  doubleClickZoom: false, boxZoom: false, touchZoomRotate: false, touchPitch: false, dragRotate: false,  // fixed zoom: drag to turn only
+  attributionControl: { compact: true },
+  style: {
+    version: 8,
+    projection: { type: 'globe' },
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sky: { 'sky-color': '#090B09', 'horizon-color': '#090B09', 'fog-color': '#090B09', 'atmosphere-blend': 0 },
+    sources: {
+      omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet',
+        attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' },
+      shade: { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 15,
+        attribution: 'Terrain: <a href="https://github.com/tilezen/joerd" target="_blank">Tilezen / AWS</a>' },
+      relief: { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
+      grid: { type: 'geojson', data: graticule() },
+      countries: { type: 'geojson', data: fc([]) },
+      trips: { type: 'geojson', data: fc([]) },
+      pins: { type: 'geojson', data: fc([]) },
+    },
+    layers: [
+      { id: 'land', type: 'background', paint: { 'background-color': '#1C2820' } },
+      { id: 'hillshade', type: 'hillshade', source: 'shade', paint: {
+        'hillshade-shadow-color': '#060806', 'hillshade-highlight-color': '#8A8074', 'hillshade-accent-color': '#2C3B2F',
+        'hillshade-exaggeration': 0.55, 'hillshade-illumination-direction': 315, 'hillshade-illumination-anchor': 'map' } },
+      { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#0E130F' } },
+      { id: 'rivers', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 6,
+        paint: { 'line-color': '#0E130F', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.4, 12, 1.4] } },
+      { id: 'visited', type: 'fill', source: 'countries', filter: ['in', ['get', 'name'], ['literal', []]],
+        // 110m shapes are coarse: fade the tint out before they look blocky up close
+        paint: { 'fill-color': '#3B4D3E', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.35, 6.5, 0] } },
+      { id: 'grid', type: 'line', source: 'grid', paint: { 'line-color': 'rgba(196,185,170,0.10)', 'line-width': 0.5 } },
+      { id: 'coast', type: 'line', source: 'omt', 'source-layer': 'water', paint: { 'line-color': 'rgba(138,128,116,0.45)', 'line-width': 0.5 } },
+      { id: 'borders', type: 'line', source: 'omt', 'source-layer': 'boundary',
+        filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
+        paint: { 'line-color': 'rgba(138,128,116,0.4)', 'line-width': 0.5, 'line-dasharray': [3, 2] } },
+      { id: 'places', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 5,
+        filter: ['in', ['get', 'class'], ['literal', ['city', 'town']]],
+        layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-letter-spacing': 0.06 },
+        paint: { 'text-color': '#8A8074', 'text-halo-color': '#090B09', 'text-halo-width': 1 } },
+      { id: 'trips', type: 'line', source: 'trips', layout: { 'line-cap': 'round' },
+        paint: { 'line-color': ['case', ['get', 'past'], 'rgba(138,128,116,0.4)', '#C4B9AA'], 'line-width': ['case', ['get', 'past'], 0.6, 1.2] } },
+      { id: 'pins', type: 'circle', source: 'pins', paint: {
+        'circle-radius': ['case', ['get', 'current'], 3.5, 2],
+        'circle-color': ['case', ['get', 'current'], '#E2DCD2', '#5C544A'],
+        'circle-stroke-width': ['case', ['get', 'current'], 5, 0],
+        'circle-stroke-color': 'rgba(196,185,170,0.18)',
+        'circle-pitch-alignment': 'map' } },
+    ],
+  },
+});
+
+// --- Camera flight: great-circle path, zooms out mid-trip, line grows with the same progress ---
+function fly(to, ms, onDone, onFrame = () => {}) {
+  cancelAnimationFrame(raf);
+  const c = map.getCenter(), from = { lat: c.lat, lng: c.lng, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+  const ang = angle(from, to), lift = reduce ? 0 : 0.4 + ang * 1.1;   // zoom levels to pull back
+  if (!ms) { map.jumpTo({ center: [to.lng, to.lat], zoom: to.zoom, pitch: to.pitch, bearing: 0 }); onDone(); return; }
+  landing = onDone;
+  const t0 = performance.now();
+  (function step(now) {
+    const t = Math.min(1, (now - t0) / ms), e = ease(t), p = slerp(from, to, e);
+    map.jumpTo({
+      center: [p.lng, p.lat],
+      zoom: from.zoom + (to.zoom - from.zoom) * e - lift * Math.sin(Math.PI * e),
+      pitch: from.pitch + (to.pitch - from.pitch) * e,
+      bearing: from.bearing * (1 - e),
+    });
+    onFrame(e);
+    if (t < 1) raf = requestAnimationFrame(step);
+    else { landing = null; onDone(); }
+  })(t0);
+}
+// Window resized (or moved to another monitor): re-fit the globe. A flight in progress lands on its own target.
+addEventListener('resize', () => { if (!landing) map.setZoom(baseZoom(map.getCenter().lat)); });
+// Grabbing the map mid-flight hands control back and lands immediately
+map.getCanvas().addEventListener('pointerdown', () => {
+  if (!landing) return;
+  cancelAnimationFrame(raf);
+  const done = landing; landing = null; done();
+});
+
+const pinFeatures = list => fc(list.map(p => ({ type: 'Feature', properties: { ...p, current: p.year === cur }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } })));
+const tripFeatures = legs => fc(legs.map(l => ({ type: 'Feature', properties: { past: l.past }, geometry: { type: 'LineString', coordinates: l.coords } })));
+const setVisited = list => map.setFilter('visited', ['in', ['get', 'name'], ['literal', [...new Set(list.map(p => p.country))]]]);
+
+function render(dir = 0) {
+  cur = years[i];
+  const now = P.filter(p => p.year === cur), seen = P.filter(p => p.year <= cur), before = P.filter(p => p.year < cur);
+  const stops = years.slice(0, i + 1).map(y => P.find(p => p.year === y));
+  const leg = i > 0 ? [stops[i - 1], stops[i]] : null;
+
+  $('trip').innerHTML = leg
+    ? `<b>${leg[0].city}</b> → <b>${leg[1].city}</b> · ${Math.round(angle(leg[0], leg[1]) * 6371).toLocaleString()} km`
+    : 'Starting point';
+  $('year').textContent = cur;
+  $('count').textContent = `${now.length} project${now.length > 1 ? 's' : ''} · ${i + 1} of ${years.length}`;
+  $('list').replaceChildren(...now.map(p => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<span></span><span></span>';
+    b.children[0].textContent = p.title;
+    b.children[1].textContent = p.city;
+    b.onclick = () => open(p);
+    li.append(b);
+    return li;
+  }));
+  [...$('rail').querySelectorAll('li')].forEach((li, k) => {
+    li.classList.toggle('past', k < i);
+    if (k === i) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+  });
+  $('fill').style.width = `calc((100% - 6px) * ${i / (years.length - 1)})`;
+  $('card').hidden = true;
+
+  const lat = now.reduce((a, p) => a + p.lat, 0) / now.length, lng = now.reduce((a, p) => a + p.lng, 0) / now.length;
+  const c = map.getCenter(), to = { lat, lng, zoom: baseZoom(lat), pitch: VIEW.pitch };
+  const ms = (reduce ? 900 : 1600) + angle({ lat: c.lat, lng: c.lng }, to) * (reduce ? 300 : 700);
+  const legs = stops.slice(1).map((s, k) => ({ coords: legLine(stops[k], s), past: k < i - 1 }));
+  const drawing = dir > 0, settled = drawing ? legs.slice(0, -1) : legs, full = drawing ? legs[legs.length - 1] : null;
+
+  setVisited(before);
+  map.getSource('pins').setData(pinFeatures(before));
+  map.getSource('trips').setData(tripFeatures(settled));
+  fly(to, ms, () => {
+    setVisited(seen);
+    map.getSource('pins').setData(pinFeatures(seen));
+    map.getSource('trips').setData(tripFeatures(legs));
+  }, e => {
+    if (!full) return;
+    const n = Math.max(2, Math.ceil(e * (full.coords.length - 1)) + 1);
+    map.getSource('trips').setData(tripFeatures([...settled, { coords: full.coords.slice(0, n), past: false }]));
+  });
+}
+
+function coord(p) {
+  return `${Math.abs(p.lat).toFixed(2)}° ${p.lat >= 0 ? 'N' : 'S'}, ${Math.abs(p.lng).toFixed(2)}° ${p.lng >= 0 ? 'E' : 'W'}`;
+}
+
+function open(p) {
+  $('c-year').textContent = `${p.year}`;
+  $('c-title').textContent = p.title;
+  $('c-place').textContent = `${p.city}, ${p.country}`;
+  $('c-coord').textContent = coord(p);
+  $('c-role').textContent = p.role;
+  $('c-text').textContent = LOREM;
+  $('card').hidden = false;
+  fly({ lat: p.lat, lng: p.lng, zoom: baseZoom(p.lat), pitch: VIEW.pitch }, reduce ? 600 : 900, () => {});
+}
+
+function go(k) {
+  const n = Math.max(0, Math.min(years.length - 1, k));
+  if (n === i) return;
+  const dir = Math.sign(n - i);
+  i = n; render(dir);
+}
+
+addEventListener('wheel', e => {
+  if (e.target.closest('.card, .rail')) return;
+  if (lock || Math.abs(e.deltaY) < 4) return;
+  lock = true; setTimeout(() => lock = false, 750);
+  go(i + Math.sign(e.deltaY));
+});
+
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(i + 1);
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') go(i - 1);
+  else if (e.key === 'Escape') $('card').hidden = true;
+});
+$('close').onclick = () => $('card').hidden = true;
+
+years.forEach((y, k) => {
+  const li = document.createElement('li');
+  li.innerHTML = `<button type="button"><span class="dot"></span>${y}</button>`;
+  li.querySelector('button').onclick = () => go(k);
+  $('rail').append(li);
+});
+
+// Pins: hover tooltip + click for details
+const tip = $('tip');
+map.on('mousemove', 'pins', e => {
+  const p = e.features[0].properties;
+  tip.innerHTML = '';
+  tip.append(p.title, document.createElement('br'), Object.assign(document.createElement('span'), { textContent: `${p.city} · ${p.year}` }));
+  tip.style.left = `${e.originalEvent.clientX}px`; tip.style.top = `${e.originalEvent.clientY}px`;
+  tip.hidden = false;
+  map.getCanvas().style.cursor = 'pointer';
+});
+map.on('mouseleave', 'pins', () => { tip.hidden = true; map.getCanvas().style.cursor = ''; });
+map.on('click', 'pins', e => {
+  const p = P.find(q => q.city === e.features[0].properties.city && q.year === e.features[0].properties.year);
+  if (p) open(p);
+});
+
+map.on('load', () => {
+  map.setTerrain({ source: 'relief', exaggeration: 1.5 });
+  fetch('countries-110m.json').then(r => r.json()).then(topo => {
+    map.getSource('countries').setData(topojson.feature(topo, topo.objects.countries));
+  }).catch(() => {});
+  render();
+});
+</script>
+</body>
+</html>
