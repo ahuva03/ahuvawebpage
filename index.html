@@ -41,7 +41,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 .now { position: fixed; left: calc(24px + var(--sl)); bottom: calc(86px + var(--sb)); display: grid; gap: 8px; max-width: min(360px, calc(100vw - 48px)); }
 .count { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
-.year { font-size: clamp(56px, 8vw, 96px); font-weight: 300; line-height: 0.9; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.year { font-size: clamp(48px, 6.5vw, 80px); font-weight: 300; line-height: 0.9; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .trip { font-size: 12px; color: var(--muted); min-height: 1.4em; }
 .trip b { font-weight: 500; color: var(--fg); }
 .list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
@@ -50,12 +50,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .list button:hover span:first-child { text-decoration: underline; text-underline-offset: 3px; }
 
 .rail { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 calc(24px + var(--sr)) calc(22px + var(--sb)) calc(24px + var(--sl)); overflow-x: auto; }
-.rail ol { position: relative; list-style: none; margin: 0; padding: 20px 0 0; display: flex; justify-content: space-between; min-width: 480px; }
+.rail ol { position: relative; list-style: none; margin: 0; padding: 0; height: 52px; min-width: 760px; }
+.rail li { position: absolute; top: 20px; transform: translateX(-50%); }
 .track, .fill { position: absolute; top: 23px; left: 3px; height: 1px; }
 .track { right: 3px; background: var(--line); }
 .fill { background: var(--fg); transition: width .6s ease; }
-.rail button { position: relative; display: grid; justify-items: start; gap: 9px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.rail .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--bg); border: 1px solid var(--muted); transition: all .3s; }
+.rail button { position: relative; display: grid; justify-items: center; gap: 9px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rail .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--bg); border: 1px solid var(--muted); transition: all .3s; }
+.rail li.mo .dot { width: 3px; height: 3px; margin: 2px 0; }
+.rail li.mo button { padding: 0 2px; }
 .rail li.past .dot { background: var(--muted); }
 .rail li[aria-current="step"] .dot { background: var(--fg); border-color: var(--fg); transform: scale(1.3); }
 .rail li[aria-current="step"] button { color: var(--fg); }
@@ -69,7 +72,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .card .close:hover { color: var(--fg); }
 .card .cta { justify-self: start; font-size: 12px; border-bottom: 1px solid var(--fg); padding-bottom: 2px; }
 
-.tip { position: fixed; pointer-events: none; font-size: 12px; background: var(--panel); color: var(--fg); padding: 6px 9px; border: 1px solid var(--line); border-radius: 2px; transform: translate(12px, -50%); white-space: nowrap; }
+.tip { position: fixed; pointer-events: none; font-size: 10px; line-height: 1.4; background: var(--panel); color: var(--fg); padding: 4px 7px; border: 1px solid var(--line); border-radius: 2px; transform: translate(12px, -50%); white-space: nowrap; }
 .tip span { color: var(--muted); }
 
 /* MapLibre attribution: required, kept quiet */
@@ -94,7 +97,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 <div class="brand">
   <b>Atlas of Work</b>
-  <span>Drag to turn · Scroll for next year</span>
+  <span>Drag to turn · Scroll for next project</span>
 </div>
 
 <section class="now" aria-live="polite">
@@ -112,29 +115,48 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   <button class="close" id="close" aria-label="Close details">×</button>
   <div class="count" id="c-year"></div>
   <h2 id="c-title"></h2>
-  <div class="meta"><span id="c-place"></span><span id="c-coord"></span><span id="c-role"></span></div>
+  <div class="meta"><span id="c-place"></span><span id="c-coord"></span></div>
   <p id="c-text"></p>
   <button class="cta">View case study</button>
 </article>
 
 <div class="tip" id="tip" hidden></div>
 
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
 <script>
 const LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation.';
+// d = 'YYYY.MM' (month dot between years) or 'YYYY' (sits on the year dot).
+// state = name in states.json, highlighted at the stop; defaults to region when they're the same.
+// ponytail: coords hand-picked per town; Appalachian Mountains and Kerala are regions, pinned at their rough centre.
 const P = [
-  { year: 2019, city: 'Lisbon',      country: 'Portugal',    lat: 38.72, lng: -9.14,   title: 'Lorem Ipsum Pavilion', role: 'Lead designer' },
-  { year: 2019, city: 'Casablanca',  country: 'Morocco',     lat: 33.57, lng: -7.59,   title: 'Dolor Sit Market',     role: 'Consultant' },
-  { year: 2020, city: 'Cairo',       country: 'Egypt',       lat: 30.04, lng: 31.24,   title: 'Consectetur Commons',  role: 'Project lead' },
-  { year: 2021, city: 'Mumbai',      country: 'India',       lat: 19.08, lng: 72.88,   title: 'Adipiscing Atelier',   role: 'Creative director' },
-  { year: 2021, city: 'Bengaluru',   country: 'India',       lat: 12.97, lng: 77.59,   title: 'Eiusmod Labs',         role: 'Engineer' },
-  { year: 2022, city: 'Bangkok',     country: 'Thailand',    lat: 13.76, lng: 100.50,  title: 'Tempor Harbour',       role: 'Lead designer' },
-  { year: 2023, city: 'Tokyo',       country: 'Japan',       lat: 35.68, lng: 139.69,  title: 'Incididunt House',     role: 'Partner' },
-  { year: 2023, city: 'Seoul',       country: 'South Korea', lat: 37.57, lng: 126.98,  title: 'Labore Gallery',       role: 'Advisor' },
-  { year: 2024, city: 'Taipei',      country: 'Taiwan',      lat: 25.03, lng: 121.57,  title: 'Magna Aliqua Hall',    role: 'Project lead' },
-  { year: 2025, city: 'Vancouver',   country: 'Canada',      lat: 49.28, lng: -123.12, title: 'Veniam Waterfront',    role: 'Lead designer' },
-  { year: 2026, city: 'Mexico City', country: 'Mexico',      lat: 19.43, lng: -99.13,  title: 'Exercitation Plaza',   role: 'Creative director' },
+  { d: '1996',    title: 'Nativity',                   city: 'Kerala',             region: 'India',          state: 'Kerala', lat: 10.85, lng: 76.27 },
+  { d: '2014',    title: 'Undergrad',                  city: 'Mumbai',             region: 'Maharashtra',    lat: 19.08, lng: 72.88 },
+  { d: '2015',    title: 'Smart Building',             city: 'Ahmedabad',          region: 'Gujarat',        lat: 23.02, lng: 72.57 },
+  { d: '2016',    title: 'Small is Beautiful',         city: 'Mumbai',             region: 'Maharashtra',    lat: 19.08, lng: 72.88 },
+  { d: '2017.12', title: 'Earth Institute',            city: 'Auroville',          region: 'Tamil Nadu',     lat: 12.01, lng: 79.81 },
+  { d: '2018.05', title: 'Wetland Institute',          city: 'Shivpuri',           region: 'Madhya Pradesh', lat: 25.42, lng: 77.66 },
+  { d: '2018.10', title: 'Landscape Design',           city: 'Andheri, Mumbai',    region: 'Maharashtra',    lat: 19.12, lng: 72.85 },
+  { d: '2019.03', title: 'Landscape Thesis',           city: 'Elephanta Caves',    region: 'Maharashtra',    lat: 18.96, lng: 72.93 },
+  { d: '2019.04', title: 'Dharmalaya Institute',       city: 'Bir',                region: 'Himachal Pradesh', lat: 32.04, lng: 76.72 },
+  { d: '2019.05', title: 'Shunya Farms',               city: 'Bir',                region: 'Himachal Pradesh', lat: 32.05, lng: 76.71 },
+  { d: '2019.08', title: 'Art Village',                city: 'Karjat',             region: 'Maharashtra',    lat: 18.91, lng: 73.32 },
+  { d: '2019.10', title: 'Thannal',                    city: 'Tiruvannamalai',     region: 'Tamil Nadu',     lat: 12.23, lng: 79.07 },
+  { d: '2020',    title: 'Natural Building',           city: 'Ambasamudram',       region: 'Tamil Nadu',     lat: 8.71,  lng: 77.45 },
+  { d: '2021',    title: 'Petrichor',                  city: 'Gorubathan',         region: 'West Bengal',    lat: 26.97, lng: 88.70 },
+  { d: '2022.09', title: 'Karwaan',                    city: 'Mumbai',             region: 'Maharashtra',    lat: 19.08, lng: 72.88 },
+  { d: '2022.11', title: 'Cultural Landscape Study',   city: 'Appalachian Mountains', region: 'USA',         state: 'West Virginia', lat: 37.80, lng: -80.50 },
+  { d: '2023.04', title: 'Pluriversal Design',         city: 'Philadelphia',       region: 'Pennsylvania',   lat: 39.95, lng: -75.17 },
+  { d: '2023.08', title: 'Multimedia Animation',       city: 'Philadelphia',       region: 'Pennsylvania',   lat: 39.95, lng: -75.17 },
+  { d: '2023.11', title: 'Breathing Room',             city: 'Philadelphia',       region: 'Pennsylvania',   lat: 39.95, lng: -75.17 },
+  { d: '2024.04', title: 'Digital Conspiracy',         city: 'Islamabad',          region: 'Pakistan',       state: 'Islamabad Capital Territory', lat: 33.68, lng: 73.05 },
+  { d: '2024.05', title: 'Independent Study',          city: 'Philadelphia',       region: 'Pennsylvania',   lat: 39.95, lng: -75.17 },
+  { d: '2025.04', title: 'Landscape Interactions',     city: 'Northampton',        region: 'Massachusetts',  lat: 42.33, lng: -72.64 },
+  { d: '2025.10', title: 'Amonate',                    city: 'Amonate',            region: 'Virginia',       lat: 37.19, lng: -81.63 },
+  { d: '2025.11', title: 'Harrisonburg',               city: 'Harrisonburg',       region: 'Virginia',       lat: 38.45, lng: -78.87 },
+  { d: '2026.10', title: 'Fredericksburg',             city: 'Fredericksburg',     region: 'Virginia',       lat: 38.30, lng: -77.46 },
+  { d: '2026.05', title: 'Danville',                   city: 'Danville',           region: 'Virginia',       lat: 36.59, lng: -79.40 },
+  { d: '2027',    title: 'Dillwyn',                    city: 'Dillwyn',            region: 'Virginia',       lat: 37.54, lng: -78.46 },
+  { d: '2027',    title: 'Critz',                      city: 'Critz',              region: 'Virginia',       lat: 36.62, lng: -80.14 },
 ];
 
 // Framing: pitched camera puts the location mid-screen, 1.5x closer than the full-northern-globe view.
@@ -146,16 +168,17 @@ const fit = () => Math.log2(Math.max(innerWidth / VIEW.ref[0], innerHeight / VIE
 const baseZoom = lat => VIEW.zoom0 + fit() + Math.log2(Math.cos(lat * Math.PI / 180));
 const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';   // Tilezen/AWS open terrain tiles
 
-const years = [...new Set(P.map(p => p.year))].sort();
+const dates = [...new Set(P.map(p => p.d))].sort().reverse();   // one scroll stop per date, newest first: '2027' … '2019.10', '2019.03', '2019' … '1996'
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
-let i = 0, cur = years[0], lock = false, raf = 0, landing = null;
+let i = 0, cur = dates[0], lock = false, raf = 0, landing = null;
 
 // --- Great-circle maths (same as index.html) ---
 const R = Math.PI / 180;
 const vec = p => [Math.cos(p.lat * R) * Math.cos(p.lng * R), Math.cos(p.lat * R) * Math.sin(p.lng * R), Math.sin(p.lat * R)];
 const angle = (a, b) => { const u = vec(a), v = vec(b); return Math.acos(Math.min(1, Math.max(-1, u[0] * v[0] + u[1] * v[1] + u[2] * v[2]))); };
-const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+// Flight easing: smootherstep, still at take-off and landing.
+const ease = t => t * t * t * (t * (6 * t - 15) + 10);
 function slerp(a, b, e) {
   const u = vec(a), v = vec(b), ang = angle(a, b), s = Math.sin(ang);
   const k1 = s > 1e-3 ? Math.sin((1 - e) * ang) / s : 1 - e, k2 = s > 1e-3 ? Math.sin(e * ang) / s : e;
@@ -163,6 +186,78 @@ function slerp(a, b, e) {
   return { lat: Math.atan2(z, Math.hypot(x, y)) / R, lng: Math.atan2(y, x) / R };
 }
 const legLine = (a, b, n = 96) => Array.from({ length: n + 1 }, (_, j) => { const p = slerp(a, b, j / n); return [p.lng, p.lat]; });
+
+// 3D trip arc. MapLibre lines are flat, so the current leg is drawn by a small custom WebGL layer: a ~2px ribbon that
+// leaves the start pin, rises with sin(πt) to a peak mid-way and lands on the next pin. MapLibre's own globe shader
+// (projectTileFor3D) lifts each point straight up from the surface and depth-tests it, so the arc hides behind the horizon.
+// The flat ground track stays underneath as its shadow.
+const RISE = 0.12, RISE_MAX = 900e3, ARC_PX = 2.2;   // peak = 12% of trip length (max 900 km); ribbon width on screen
+const arcLayer = {
+  id: 'arc', type: 'custom', renderingMode: '3d', count: 0,
+  onAdd(map, gl) { this.gl = gl; this.buf = gl.createBuffer(); },
+  set(verts) {
+    const gl = this.gl;
+    this.count = gl && verts ? verts.length / 3 : 0;
+    if (!this.count) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+    gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
+  },
+  prog(gl, sd) {   // compiled once: the zoom is fixed, so the map always renders the globe variant
+    if (this.p) return this.p;
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, `#version 300 es
+${sd.vertexShaderPrelude}
+${sd.define}
+in vec3 a_pos;
+void main() { gl_Position = projectTileFor3D(a_pos.xy, a_pos.z); }`));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float;
+uniform vec4 u_color;
+out vec4 fragColor;
+void main() { fragColor = u_color; }`));
+    gl.linkProgram(p);
+    const u = n => gl.getUniformLocation(p, n);
+    return this.p = { p, a: gl.getAttribLocation(p, 'a_pos'), u: {
+      m: u('u_projection_matrix'), tile: u('u_projection_tile_mercator_coords'), tr: u('u_projection_transition'), color: u('u_color') } };
+  },
+  render(gl, args) {
+    if (!this.count) return;
+    const { p, a, u } = this.prog(gl, args.shaderData), d = args.defaultProjectionData;
+    gl.useProgram(p);
+    gl.uniformMatrix4fv(u.m, false, new Float32Array(d.mainMatrix));
+    gl.uniform4f(u.tile, ...d.tileMercatorCoords);
+    gl.uniform1f(u.tr, d.projectionTransition);
+    gl.uniform4f(u.color, 0.84, 0.81, 0.77, 0.95);   // #E2DCD2, premultiplied alpha 0.95
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+    gl.enableVertexAttribArray(a);
+    gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 0, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, this.count);
+  },
+};
+// Ribbon vertices for leg a→b drawn up to progress `upto`: [mercX, mercY, metres up] × 2 per sample (left/right edge).
+// Ends sit on the 3D terrain so they meet the pins in the mountains too.
+function arcVerts(a, b, upto = 1, n = 128) {
+  const peak = Math.min(RISE * angle(a, b) * 6371e3, RISE_MAX);
+  if (peak < 1e3 || upto <= 0) return null;
+  const ea = map.queryTerrainElevation([a.lng, a.lat]) || 0, eb = map.queryTerrainElevation([b.lng, b.lat]) || 0;
+  const half = ARC_PX / 2 / (512 * 2 ** map.getZoom());   // screen px → mercator units (same at every latitude)
+  const m = Math.max(1, Math.round(n * upto)), pts = [];
+  for (let j = 0; j <= m; j++) {
+    const t = j / n, g = slerp(a, b, t), c = maplibregl.MercatorCoordinate.fromLngLat([g.lng, g.lat]);
+    pts.push([c.x, c.y, peak * Math.sin(Math.PI * t) + ea + (eb - ea) * t]);
+  }
+  const out = new Float32Array(pts.length * 6);
+  pts.forEach((q, j) => {
+    const r = pts[Math.min(j + 1, pts.length - 1)], l = pts[Math.max(j - 1, 0)];
+    const dx = r[0] - l[0], dy = r[1] - l[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len * half, ny = dx / len * half;
+    out.set([q[0] + nx, q[1] + ny, q[2], q[0] - nx, q[1] - ny, q[2]], j * 6);
+  });
+  return out;
+}
+const setArc = (leg, upto) => { arcLayer.set(leg ? arcVerts(...leg, upto) : null); map.triggerRepaint(); };
 const fc = features => ({ type: 'FeatureCollection', features });
 
 // Lat/long grid every 15°, densified so lines follow the globe's curve
@@ -173,9 +268,10 @@ function graticule() {
   return fc(lines.map(c => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: c } })));
 }
 
+const first = P.find(p => p.d === dates[0]);
 const map = new maplibregl.Map({
   container: 'map',
-  center: [P[0].lng, P[0].lat], zoom: baseZoom(P[0].lat), pitch: VIEW.pitch,
+  center: [first.lng, first.lat], zoom: baseZoom(first.lat), pitch: VIEW.pitch,
   scrollZoom: false, keyboard: false,      // wheel = timeline, arrows = timeline
   doubleClickZoom: false, boxZoom: false, touchZoomRotate: false, touchPitch: false, dragRotate: false,  // fixed zoom: drag to turn only
   attributionControl: { compact: true },
@@ -191,7 +287,8 @@ const map = new maplibregl.Map({
         attribution: 'Terrain: <a href="https://github.com/tilezen/joerd" target="_blank">Tilezen / AWS</a>' },
       relief: { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
       grid: { type: 'geojson', data: graticule() },
-      countries: { type: 'geojson', data: fc([]) },
+      // Natural Earth 10m admin-1, cut to the 12 states with projects (F.C.T. renamed Islamabad Capital Territory)
+      states: { type: 'geojson', data: 'states.json' },
       trips: { type: 'geojson', data: fc([]) },
       pins: { type: 'geojson', data: fc([]) },
     },
@@ -201,11 +298,10 @@ const map = new maplibregl.Map({
         'hillshade-shadow-color': '#060806', 'hillshade-highlight-color': '#8A8074', 'hillshade-accent-color': '#2C3B2F',
         'hillshade-exaggeration': 0.55, 'hillshade-illumination-direction': 315, 'hillshade-illumination-anchor': 'map' } },
       { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#0E130F' } },
-      { id: 'rivers', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 6,
-        paint: { 'line-color': '#0E130F', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.4, 12, 1.4] } },
-      { id: 'visited', type: 'fill', source: 'countries', filter: ['in', ['get', 'name'], ['literal', []]],
-        // 110m shapes are coarse: fade the tint out before they look blocky up close
-        paint: { 'fill-color': '#3B4D3E', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.35, 6.5, 0] } },
+      { id: 'state', type: 'fill', source: 'states', filter: ['in', ['get', 'name'], ['literal', []]],
+        paint: { 'fill-color': '#3B4D3E', 'fill-opacity': 0.35 } },
+      { id: 'state-line', type: 'line', source: 'states', filter: ['in', ['get', 'name'], ['literal', []]],
+        paint: { 'line-color': 'rgba(196,185,170,0.55)', 'line-width': 1 } },
       { id: 'grid', type: 'line', source: 'grid', paint: { 'line-color': 'rgba(196,185,170,0.10)', 'line-width': 0.5 } },
       { id: 'coast', type: 'line', source: 'omt', 'source-layer': 'water', paint: { 'line-color': 'rgba(138,128,116,0.45)', 'line-width': 0.5 } },
       { id: 'borders', type: 'line', source: 'omt', 'source-layer': 'boundary',
@@ -216,33 +312,32 @@ const map = new maplibregl.Map({
         layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-letter-spacing': 0.06 },
         paint: { 'text-color': '#8A8074', 'text-halo-color': '#090B09', 'text-halo-width': 1 } },
       { id: 'trips', type: 'line', source: 'trips', layout: { 'line-cap': 'round' },
-        paint: { 'line-color': ['case', ['get', 'past'], 'rgba(138,128,116,0.4)', '#C4B9AA'], 'line-width': ['case', ['get', 'past'], 0.6, 1.2] } },
+        // past trips: faint; current trip: its ground shadow under the 3D arc
+        paint: { 'line-color': ['case', ['get', 'past'], 'rgba(138,128,116,0.4)', 'rgba(196,185,170,0.22)'], 'line-width': ['case', ['get', 'past'], 0.6, 1] } },
+      // pulse ring under each pin; radius + opacity animated in pulse()
+      { id: 'pulse', type: 'circle', source: 'pins', paint: {
+        'circle-opacity': 0, 'circle-stroke-width': 1, 'circle-stroke-color': '#E2DCD2', 'circle-pitch-alignment': 'map' } },
       { id: 'pins', type: 'circle', source: 'pins', paint: {
-        'circle-radius': ['case', ['get', 'current'], 3.5, 2],
-        'circle-color': ['case', ['get', 'current'], '#E2DCD2', '#5C544A'],
+        'circle-radius': ['case', ['get', 'current'], 4, 3],
+        'circle-color': ['case', ['get', 'current'], '#E2DCD2', '#8A8074'],
         'circle-stroke-width': ['case', ['get', 'current'], 5, 0],
         'circle-stroke-color': 'rgba(196,185,170,0.18)',
         'circle-pitch-alignment': 'map' } },
+      // invisible hover/click target 3px wider than each pin, so the tooltip fires near the dot, not only on it
+      { id: 'pins-hit', type: 'circle', source: 'pins', paint: { 'circle-radius': ['case', ['get', 'current'], 7, 6], 'circle-opacity': 0 } },
     ],
   },
 });
 
-// --- Camera flight: great-circle path, zooms out mid-trip, line grows with the same progress ---
+// --- Camera flight: glides along the great circle at a fixed zoom, the 3D arc grows with the same progress ---
 function fly(to, ms, onDone, onFrame = () => {}) {
   cancelAnimationFrame(raf);
-  const c = map.getCenter(), from = { lat: c.lat, lng: c.lng, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
-  const ang = angle(from, to), lift = reduce ? 0 : 0.4 + ang * 1.1;   // zoom levels to pull back
-  if (!ms) { map.jumpTo({ center: [to.lng, to.lat], zoom: to.zoom, pitch: to.pitch, bearing: 0 }); onDone(); return; }
+  const c = map.getCenter(), from = { lat: c.lat, lng: c.lng, zoom: map.getZoom() };
   landing = onDone;
   const t0 = performance.now();
   (function step(now) {
     const t = Math.min(1, (now - t0) / ms), e = ease(t), p = slerp(from, to, e);
-    map.jumpTo({
-      center: [p.lng, p.lat],
-      zoom: from.zoom + (to.zoom - from.zoom) * e - lift * Math.sin(Math.PI * e),
-      pitch: from.pitch + (to.pitch - from.pitch) * e,
-      bearing: from.bearing * (1 - e),
-    });
+    map.jumpTo({ center: [p.lng, p.lat], zoom: from.zoom + (to.zoom - from.zoom) * e });
     onFrame(e);
     if (t < 1) raf = requestAnimationFrame(step);
     else { landing = null; onDone(); }
@@ -257,21 +352,24 @@ map.getCanvas().addEventListener('pointerdown', () => {
   const done = landing; landing = null; done();
 });
 
-const pinFeatures = list => fc(list.map(p => ({ type: 'Feature', properties: { ...p, current: p.year === cur }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } })));
+const pinFeatures = () => fc(P.map(p => ({ type: 'Feature', properties: { ...p, current: p.d === cur }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } })));
 const tripFeatures = legs => fc(legs.map(l => ({ type: 'Feature', properties: { past: l.past }, geometry: { type: 'LineString', coordinates: l.coords } })));
-const setVisited = list => map.setFilter('visited', ['in', ['get', 'name'], ['literal', [...new Set(list.map(p => p.country))]]]);
+const setStates = list => {
+  const f = ['in', ['get', 'name'], ['literal', [...new Set(list.map(p => p.state || p.region))]]];
+  map.setFilter('state', f); map.setFilter('state-line', f);
+};
 
-function render(dir = 0) {
-  cur = years[i];
-  const now = P.filter(p => p.year === cur), seen = P.filter(p => p.year <= cur), before = P.filter(p => p.year < cur);
-  const stops = years.slice(0, i + 1).map(y => P.find(p => p.year === y));
+function render(dir = 0, pick) {
+  cur = dates[i];
+  const now = P.filter(p => p.d === cur);
+  const stops = dates.slice(0, i + 1).map(d => P.find(p => p.d === d));
   const leg = i > 0 ? [stops[i - 1], stops[i]] : null;
 
   $('trip').innerHTML = leg
     ? `<b>${leg[0].city}</b> → <b>${leg[1].city}</b> · ${Math.round(angle(leg[0], leg[1]) * 6371).toLocaleString()} km`
     : 'Starting point';
-  $('year').textContent = cur;
-  $('count').textContent = `${now.length} project${now.length > 1 ? 's' : ''} · ${i + 1} of ${years.length}`;
+  $('year').textContent = cur.slice(0, 4);   // month stays on the card and the rail, not the big title
+  $('count').textContent = `${now.length} project${now.length > 1 ? 's' : ''} · ${i + 1} of ${dates.length}`;
   $('list').replaceChildren(...now.map(p => {
     const li = document.createElement('li'), b = document.createElement('button');
     b.type = 'button';
@@ -282,30 +380,31 @@ function render(dir = 0) {
     li.append(b);
     return li;
   }));
-  [...$('rail').querySelectorAll('li')].forEach((li, k) => {
-    li.classList.toggle('past', k < i);
-    if (k === i) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+  rail.forEach(r => {
+    r.li.classList.toggle('past', r.stop < i);
+    if (r.stop === i && !r.li.classList.contains('mark')) r.li.setAttribute('aria-current', 'step'); else r.li.removeAttribute('aria-current');
   });
-  $('fill').style.width = `calc((100% - 6px) * ${i / (years.length - 1)})`;
-  $('card').hidden = true;
+  $('fill').style.width = `calc((100% - 6px) * ${rail.find(r => r.date === cur).pos})`;
+  show(pick || now[0]);   // card opens on every stop: the clicked pin, else the stop's first project (the list switches it)
 
   const lat = now.reduce((a, p) => a + p.lat, 0) / now.length, lng = now.reduce((a, p) => a + p.lng, 0) / now.length;
-  const c = map.getCenter(), to = { lat, lng, zoom: baseZoom(lat), pitch: VIEW.pitch };
-  const ms = (reduce ? 900 : 1600) + angle({ lat: c.lat, lng: c.lng }, to) * (reduce ? 300 : 700);
+  const c = map.getCenter(), to = { lat, lng, zoom: baseZoom(lat) };
+  const ms = (reduce ? 1400 : 2000) + angle({ lat: c.lat, lng: c.lng }, to) * (reduce ? 400 : 800);
   const legs = stops.slice(1).map((s, k) => ({ coords: legLine(stops[k], s), past: k < i - 1 }));
   const drawing = dir > 0, settled = drawing ? legs.slice(0, -1) : legs, full = drawing ? legs[legs.length - 1] : null;
 
-  setVisited(before);
-  map.getSource('pins').setData(pinFeatures(before));
+  map.getSource('pins').setData(pinFeatures());   // every pin always shown; the current stop's are highlighted
   map.getSource('trips').setData(tripFeatures(settled));
+  setArc(leg && !full ? leg : null);   // the 3D arc is always the leg into the current stop
   fly(to, ms, () => {
-    setVisited(seen);
-    map.getSource('pins').setData(pinFeatures(seen));
+    setStates(now);   // highlight on landing; the previous state stays lit while flying away
     map.getSource('trips').setData(tripFeatures(legs));
+    setArc(leg);
   }, e => {
     if (!full) return;
     const n = Math.max(2, Math.ceil(e * (full.coords.length - 1)) + 1);
     map.getSource('trips').setData(tripFeatures([...settled, { coords: full.coords.slice(0, n), past: false }]));
+    setArc(leg, e);
   });
 }
 
@@ -313,22 +412,25 @@ function coord(p) {
   return `${Math.abs(p.lat).toFixed(2)}° ${p.lat >= 0 ? 'N' : 'S'}, ${Math.abs(p.lng).toFixed(2)}° ${p.lng >= 0 ? 'E' : 'W'}`;
 }
 
-function open(p) {
-  $('c-year').textContent = `${p.year}`;
+function show(p) {
+  $('c-year').textContent = p.d;
   $('c-title').textContent = p.title;
-  $('c-place').textContent = `${p.city}, ${p.country}`;
+  $('c-place').textContent = `${p.city}, ${p.region}`;
   $('c-coord').textContent = coord(p);
-  $('c-role').textContent = p.role;
   $('c-text').textContent = LOREM;
   $('card').hidden = false;
-  fly({ lat: p.lat, lng: p.lng, zoom: baseZoom(p.lat), pitch: VIEW.pitch }, reduce ? 600 : 900, () => {});
 }
 
-function go(k) {
-  const n = Math.max(0, Math.min(years.length - 1, k));
-  if (n === i) return;
+function open(p) {
+  show(p);
+  fly({ lat: p.lat, lng: p.lng, zoom: baseZoom(p.lat) }, reduce ? 600 : 900, () => {});
+}
+
+function go(k, pick) {
+  const n = Math.max(0, Math.min(dates.length - 1, k));
+  if (n === i) { if (pick) open(pick); return; }
   const dir = Math.sign(n - i);
-  i = n; render(dir);
+  i = n; render(dir, pick);
 }
 
 addEventListener('wheel', e => {
@@ -345,34 +447,58 @@ addEventListener('keydown', e => {
 });
 $('close').onclick = () => $('card').hidden = true;
 
-years.forEach((y, k) => {
-  const li = document.createElement('li');
-  li.innerHTML = `<button type="button"><span class="dot"></span>${y}</button>`;
-  li.querySelector('button').onclick = () => go(k);
-  $('rail').append(li);
+// Timeline rail, newest on the left: every year with work gets a big dot, spaced equally; that year's month projects
+// (newest first) split the gap between the year after it and the year itself. Every project dot is a scroll stop.
+// A year with no year-only project is a marker: clicking it goes to that year's earliest project, the dot just before it.
+const yrs = [...new Set(dates.map(d => d.slice(0, 4)))];
+const rail = yrs.flatMap((y, k) => {
+  const months = dates.filter(d => d.length > 4 && d.startsWith(y));
+  const at = (j) => (k - 1 + j / (months.length + 1)) / Math.max(1, yrs.length - 1);
+  return [...months.map((d, j) => ({ date: d, pos: at(j + 1) })), { date: y, year: y, pos: at(months.length + 1) }];
+}).map(r => {
+  const stop = dates.indexOf(r.date), li = document.createElement('li'), b = document.createElement('button');
+  r.stop = stop < 0 ? dates.findLastIndex(d => d.startsWith(r.year)) : stop;
+  li.className = (r.year ? 'yr' : 'mo') + (stop < 0 ? ' mark' : '');
+  li.style.left = `calc(3px + (100% - 6px) * ${r.pos})`;
+  b.type = 'button';
+  b.innerHTML = `<span class="dot"></span>${r.year || ''}`;
+  b.setAttribute('aria-label', P.filter(p => p.d === r.date).map(p => `${r.date} ${p.title}`).join(', ') || `${r.year}`);
+  b.title = b.getAttribute('aria-label');
+  b.onclick = () => go(r.stop);
+  li.append(b); $('rail').append(li);
+  return { ...r, li };
 });
 
 // Pins: hover tooltip + click for details
 const tip = $('tip');
-map.on('mousemove', 'pins', e => {
+map.on('mousemove', 'pins-hit', e => {
   const p = e.features[0].properties;
   tip.innerHTML = '';
-  tip.append(p.title, document.createElement('br'), Object.assign(document.createElement('span'), { textContent: `${p.city} · ${p.year}` }));
+  tip.append(p.title, document.createElement('br'), Object.assign(document.createElement('span'), { textContent: `${p.city} · ${p.d}` }));
   tip.style.left = `${e.originalEvent.clientX}px`; tip.style.top = `${e.originalEvent.clientY}px`;
   tip.hidden = false;
   map.getCanvas().style.cursor = 'pointer';
 });
-map.on('mouseleave', 'pins', () => { tip.hidden = true; map.getCanvas().style.cursor = ''; });
-map.on('click', 'pins', e => {
-  const p = P.find(q => q.city === e.features[0].properties.city && q.year === e.features[0].properties.year);
-  if (p) open(p);
+map.on('mouseleave', 'pins-hit', () => { tip.hidden = true; map.getCanvas().style.cursor = ''; });
+map.on('movestart', () => { tip.hidden = true; });   // map moving under a still mouse: tooltip would point at the wrong pin
+map.on('click', 'pins-hit', e => {
+  const p = P.find(q => q.title === e.features[0].properties.title && q.d === e.features[0].properties.d);
+  if (p) go(dates.indexOf(p.d), p);   // jump the timeline to this pin's stop
 });
+
+// Pulse: every pin sends out a ring that grows and fades; the current stop's ring is bright, the rest faint.
+// Reduce Motion: same ring, slower.
+function pulse(now) {
+  const k = (now % (reduce ? 4000 : 2200)) / (reduce ? 4000 : 2200);
+  map.setPaintProperty('pulse', 'circle-radius', ['case', ['get', 'current'], 4.5 + k * 16, 3 + k * 9]);
+  map.setPaintProperty('pulse', 'circle-stroke-opacity', ['case', ['get', 'current'], 0.75 * (1 - k), 0.28 * (1 - k)]);
+  requestAnimationFrame(pulse);
+}
 
 map.on('load', () => {
   map.setTerrain({ source: 'relief', exaggeration: 1.5 });
-  fetch('countries-110m.json').then(r => r.json()).then(topo => {
-    map.getSource('countries').setData(topojson.feature(topo, topo.objects.countries));
-  }).catch(() => {});
+  map.addLayer(arcLayer, 'pulse');   // 3D arc under the pins
+  requestAnimationFrame(pulse);
   render();
 });
 </script>
