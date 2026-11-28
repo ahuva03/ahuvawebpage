@@ -117,7 +117,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   <h2 id="c-title"></h2>
   <div class="meta"><span id="c-place"></span><span id="c-coord"></span></div>
   <p id="c-text"></p>
-  <button class="cta">View case study</button>
+  <button class="cta" id="cta">View case study</button>
 </article>
 
 <div class="tip" id="tip" hidden></div>
@@ -171,7 +171,7 @@ const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}
 const dates = [...new Set(P.map(p => p.d))].sort().reverse();   // one scroll stop per date, newest first: '2027' … '2019.10', '2019.03', '2019' … '1996'
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
-let i = 0, cur = dates[0], lock = false, raf = 0, landing = null;
+let i = 0, cur = dates[0], lock = false, raf = 0, landing = null, shown;
 
 // --- Great-circle maths (same as index.html) ---
 const R = Math.PI / 180;
@@ -257,7 +257,8 @@ function arcVerts(a, b, upto = 1, n = 128) {
   });
   return out;
 }
-const setArc = (leg, upto) => { arcLayer.set(leg ? arcVerts(...leg, upto) : null); map.triggerRepaint(); };
+let arcArgs = [];
+const setArc = (leg, upto) => { arcArgs = [leg, upto]; arcLayer.set(leg ? arcVerts(...leg, upto) : null); map.triggerRepaint(); };
 const fc = features => ({ type: 'FeatureCollection', features });
 
 // Lat/long grid every 15°, densified so lines follow the globe's curve
@@ -343,6 +344,7 @@ function fly(to, ms, onDone, onFrame = () => {}) {
     else { landing = null; onDone(); }
   })(t0);
 }
+map.on('zoom', () => setArc(...arcArgs));   // ribbon width is baked per zoom: rebuild so it stays ARC_PX thin when zooming in
 // Window resized (or moved to another monitor): re-fit the globe. A flight in progress lands on its own target.
 addEventListener('resize', () => { if (!landing) map.setZoom(baseZoom(map.getCenter().lat)); });
 // Grabbing the map mid-flight hands control back and lands immediately
@@ -413,6 +415,7 @@ function coord(p) {
 }
 
 function show(p) {
+  shown = p;
   $('c-year').textContent = p.d;
   $('c-title').textContent = p.title;
   $('c-place').textContent = `${p.city}, ${p.region}`;
@@ -446,6 +449,8 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape') $('card').hidden = true;
 });
 $('close').onclick = () => $('card').hidden = true;
+// Case study: zoom 30x into the open project; the next scroll/click flies back out to the base view
+$('cta').onclick = () => fly({ lat: shown.lat, lng: shown.lng, zoom: baseZoom(shown.lat) + Math.log2(30) }, reduce ? 1800 : 2600, () => {});
 
 // Timeline rail, newest on the left: every year with work gets a big dot, spaced equally; that year's month projects
 // (newest first) split the gap between the year after it and the year itself. Every project dot is a scroll stop.
