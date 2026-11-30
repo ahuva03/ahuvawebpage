@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css">
 <style>
-/* Option C: MapLibre globe with live hillshade + 3D terrain. Same chrome as index.html. Palette: black / deep green / brown-grey. */
+/* MapLibre globe with live hillshade + 3D terrain. Palette: black / deep green / brown-grey. */
 :root {
   --bg: #090B09;
   --fg: #E2DCD2;
@@ -123,41 +123,47 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 <div class="tip" id="tip" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
-<script>
+<script type="module">
 const LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation.';
-// d = 'YYYY.MM' (month dot between years) or 'YYYY' (sits on the year dot).
-// state = name in states.json, highlighted at the stop; defaults to region when they're the same.
-// ponytail: coords hand-picked per town; Appalachian Mountains and Kerala are regions, pinned at their rough centre.
-const P = [
-  { d: '1996',    title: 'Nativity',                   city: 'Kerala',             region: 'India',          state: 'Kerala', lat: 10.85, lng: 76.27 },
-  { d: '2014',    title: 'Undergrad',                  city: 'Mumbai',             region: 'Maharashtra',    lat: 19.08, lng: 72.88 },
-  { d: '2015',    title: 'Smart Building',             city: 'Ahmedabad',          region: 'Gujarat',        lat: 23.02, lng: 72.57 },
-  { d: '2016',    title: 'Small is Beautiful',         city: 'Mumbai',             region: 'Maharashtra',    lat: 19.08, lng: 72.88 },
-  { d: '2017.12', title: 'Earth Institute',            city: 'Auroville',          region: 'Tamil Nadu',     lat: 12.01, lng: 79.81 },
-  { d: '2018.05', title: 'Wetland Institute',          city: 'Shivpuri',           region: 'Madhya Pradesh', lat: 25.42, lng: 77.66 },
-  { d: '2018.10', title: 'Landscape Design',           city: 'Andheri, Mumbai',    region: 'Maharashtra',    lat: 19.12, lng: 72.85 },
-  { d: '2019.03', title: 'Landscape Thesis',           city: 'Elephanta Caves',    region: 'Maharashtra',    lat: 18.96, lng: 72.93 },
-  { d: '2019.04', title: 'Dharmalaya Institute',       city: 'Bir',                region: 'Himachal Pradesh', lat: 32.04, lng: 76.72 },
-  { d: '2019.05', title: 'Shunya Farms',               city: 'Bir',                region: 'Himachal Pradesh', lat: 32.05, lng: 76.71 },
-  { d: '2019.08', title: 'Art Village',                city: 'Karjat',             region: 'Maharashtra',    lat: 18.91, lng: 73.32 },
-  { d: '2019.10', title: 'Thannal',                    city: 'Tiruvannamalai',     region: 'Tamil Nadu',     lat: 12.23, lng: 79.07 },
-  { d: '2020',    title: 'Natural Building',           city: 'Ambasamudram',       region: 'Tamil Nadu',     lat: 8.71,  lng: 77.45 },
-  { d: '2021',    title: 'Petrichor',                  city: 'Gorubathan',         region: 'West Bengal',    lat: 26.97, lng: 88.70 },
-  { d: '2022.09', title: 'Karwaan',                    city: 'Mumbai',             region: 'Maharashtra',    lat: 19.08, lng: 72.88 },
-  { d: '2022.11', title: 'Cultural Landscape Study',   city: 'Appalachian Mountains', region: 'USA',         state: 'West Virginia', lat: 37.80, lng: -80.50 },
-  { d: '2023.04', title: 'Pluriversal Design',         city: 'Philadelphia',       region: 'Pennsylvania',   lat: 39.95, lng: -75.17 },
-  { d: '2023.08', title: 'Multimedia Animation',       city: 'Philadelphia',       region: 'Pennsylvania',   lat: 39.95, lng: -75.17 },
-  { d: '2023.11', title: 'Breathing Room',             city: 'Philadelphia',       region: 'Pennsylvania',   lat: 39.95, lng: -75.17 },
-  { d: '2024.04', title: 'Digital Conspiracy',         city: 'Islamabad',          region: 'Pakistan',       state: 'Islamabad Capital Territory', lat: 33.68, lng: 73.05 },
-  { d: '2024.05', title: 'Independent Study',          city: 'Philadelphia',       region: 'Pennsylvania',   lat: 39.95, lng: -75.17 },
-  { d: '2025.04', title: 'Landscape Interactions',     city: 'Northampton',        region: 'Massachusetts',  lat: 42.33, lng: -72.64 },
-  { d: '2025.10', title: 'Amonate',                    city: 'Amonate',            region: 'Virginia',       lat: 37.19, lng: -81.63 },
-  { d: '2025.11', title: 'Harrisonburg',               city: 'Harrisonburg',       region: 'Virginia',       lat: 38.45, lng: -78.87 },
-  { d: '2026.10', title: 'Fredericksburg',             city: 'Fredericksburg',     region: 'Virginia',       lat: 38.30, lng: -77.46 },
-  { d: '2026.05', title: 'Danville',                   city: 'Danville',           region: 'Virginia',       lat: 36.59, lng: -79.40 },
-  { d: '2027',    title: 'Dillwyn',                    city: 'Dillwyn',            region: 'Virginia',       lat: 37.54, lng: -78.46 },
-  { d: '2027',    title: 'Critz',                      city: 'Critz',              region: 'Virginia',       lat: 36.62, lng: -80.14 },
-];
+// Projects come from the published Google Sheet (CSV): one row per project, so adding/removing work needs no code change.
+// Sheet edits show up here ~5 min later (Google's publish cache).
+// Columns: year, month (blank = sits on the year dot), title, city, region, state (name in states.json, blank = region),
+//          lat, lng, text (card copy, blank = placeholder), hidden (TRUE = left out).
+// year/month are separate numbers because Sheets turns '2019.10' into 2019.1.
+const PROJECTS_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ-RJ48y5UhICs6JECsHHdEhFKTPQITwVAswjTrZKPRMpanq1QJAcLA0z_le1_clwGMNZLdQ2X94pgR/pub?output=csv';
+
+function parseCSV(s) {   // RFC 4180: quoted fields may hold commas, newlines and "" escapes
+  const rows = [[]]; let f = '', q = false;
+  for (let k = 0; k < s.length; k++) {
+    const c = s[k];
+    if (q) { if (c !== '"') f += c; else if (s[k + 1] === '"') { f += '"'; k++; } else q = false; }
+    else if (c === '"') q = true;
+    else if (c === ',') { rows.at(-1).push(f); f = ''; }
+    else if (c === '\n') { rows.at(-1).push(f); f = ''; rows.push([]); }
+    else if (c !== '\r') f += c;
+  }
+  rows.at(-1).push(f);
+  const [head, ...body] = rows.filter(r => r.some(v => v.trim()));
+  return body.map(r => Object.fromEntries(head.map((h, j) => [h.trim().toLowerCase(), (r[j] ?? '').trim()])));
+}
+
+// Sheet rows are edited by hand: a bad row is skipped with a console warning instead of breaking the page.
+function toProject(r) {
+  if (/^true$/i.test(r.hidden)) return null;
+  const y = +r.year, m = r.month ? +r.month : 0, lat = parseFloat(r.lat), lng = parseFloat(r.lng);
+  const ok = Number.isInteger(y) && y > 1900 && Number.isInteger(m) && m >= 0 && m <= 12 && r.title
+    && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  if (!ok) { console.warn('projects.csv: skipped row', r); return null; }
+  return { d: m ? `${y}.${String(m).padStart(2, '0')}` : `${y}`, title: r.title, city: r.city || r.title, region: r.region,
+    state: r.state || undefined, lat, lng, text: r.text };
+}
+
+const P = await fetch(PROJECTS_URL, { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '')
+  .then(t => t ? parseCSV(t).map(toProject).filter(Boolean) : []);
+if (!P.length) {
+  document.getElementById('trip').textContent = 'Couldn’t load projects.';
+  throw new Error(`no projects loaded from ${PROJECTS_URL}`);
+}
 
 // Framing: pitched camera puts the location mid-screen, 1.5x closer than the full-northern-globe view.
 // MapLibre's globe grows by 1/cos(lat) at a fixed zoom, so zoom is corrected per latitude to keep its size constant.
@@ -166,14 +172,18 @@ const P = [
 const VIEW = { zoom0: 3.84 + Math.log2(1.5), pitch: 22, ref: [1440, 900] };
 const fit = () => Math.log2(Math.max(innerWidth / VIEW.ref[0], innerHeight / VIEW.ref[1]));
 const baseZoom = lat => VIEW.zoom0 + fit() + Math.log2(Math.cos(lat * Math.PI / 180));
+// Close-up detail (roads, rivers, forests, peaks, villages) only exists past zoom 9, far above the base view (~4):
+// it fades in over zoom 9 → 10.5, so it only shows during a case-study zoom-in.
+const fade = to => ['interpolate', ['linear'], ['zoom'], 9, 0, 10.5, to];
+const NAME = ['coalesce', ['get', 'name:en'], ['get', 'name']];
 const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';   // Tilezen/AWS open terrain tiles
 
 const dates = [...new Set(P.map(p => p.d))].sort().reverse();   // one scroll stop per date, newest first: '2027' … '2019.10', '2019.03', '2019' … '1996'
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
-let i = 0, cur = dates[0], lock = false, raf = 0, landing = null, shown;
+let i = 0, cur = dates[0], lock = false, raf = 0, landing = null, shown, study = false;   // study: camera is in a case-study close-up
 
-// --- Great-circle maths (same as index.html) ---
+// --- Great-circle maths ---
 const R = Math.PI / 180;
 const vec = p => [Math.cos(p.lat * R) * Math.cos(p.lng * R), Math.cos(p.lat * R) * Math.sin(p.lng * R), Math.sin(p.lat * R)];
 const angle = (a, b) => { const u = vec(a), v = vec(b); return Math.acos(Math.min(1, Math.max(-1, u[0] * v[0] + u[1] * v[1] + u[2] * v[2]))); };
@@ -202,8 +212,8 @@ const arcLayer = {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
     gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
   },
-  prog(gl, sd) {   // compiled once: the zoom is fixed, so the map always renders the globe variant
-    if (this.p) return this.p;
+  prog(gl, sd) {   // one program per projection variant: the globe hands over to flat mercator past ~zoom 12 (case-study zoom)
+    if (this.p?.[sd.variantName]) return this.p[sd.variantName];
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
     const p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, `#version 300 es
@@ -218,8 +228,9 @@ out vec4 fragColor;
 void main() { fragColor = u_color; }`));
     gl.linkProgram(p);
     const u = n => gl.getUniformLocation(p, n);
-    return this.p = { p, a: gl.getAttribLocation(p, 'a_pos'), u: {
-      m: u('u_projection_matrix'), tile: u('u_projection_tile_mercator_coords'), tr: u('u_projection_transition'), color: u('u_color') } };
+    return (this.p ??= {})[sd.variantName] = { p, a: gl.getAttribLocation(p, 'a_pos'), u: {
+      m: u('u_projection_matrix'), tile: u('u_projection_tile_mercator_coords'), tr: u('u_projection_transition'),
+      fb: u('u_projection_fallback_matrix'), color: u('u_color') } };
   },
   render(gl, args) {
     if (!this.count) return;
@@ -228,6 +239,7 @@ void main() { fragColor = u_color; }`));
     gl.uniformMatrix4fv(u.m, false, new Float32Array(d.mainMatrix));
     gl.uniform4f(u.tile, ...d.tileMercatorCoords);
     gl.uniform1f(u.tr, d.projectionTransition);
+    gl.uniformMatrix4fv(u.fb, false, new Float32Array(d.fallbackMatrix));   // flat matrix the globe blends into near zoom 11-12
     gl.uniform4f(u.color, 0.84, 0.81, 0.77, 0.95);   // #E2DCD2, premultiplied alpha 0.95
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
     gl.enableVertexAttribArray(a);
@@ -272,7 +284,7 @@ function graticule() {
 const first = P.find(p => p.d === dates[0]);
 const map = new maplibregl.Map({
   container: 'map',
-  center: [first.lng, first.lat], zoom: baseZoom(first.lat), pitch: VIEW.pitch,
+  center: [first.lng, first.lat], zoom: baseZoom(first.lat), pitch: VIEW.pitch, maxPitch: 85,
   scrollZoom: false, keyboard: false,      // wheel = timeline, arrows = timeline
   doubleClickZoom: false, boxZoom: false, touchZoomRotate: false, touchPitch: false, dragRotate: false,  // fixed zoom: drag to turn only
   attributionControl: { compact: true },
@@ -298,7 +310,18 @@ const map = new maplibregl.Map({
       { id: 'hillshade', type: 'hillshade', source: 'shade', paint: {
         'hillshade-shadow-color': '#060806', 'hillshade-highlight-color': '#8A8074', 'hillshade-accent-color': '#2C3B2F',
         'hillshade-exaggeration': 0.55, 'hillshade-illumination-direction': 315, 'hillshade-illumination-anchor': 'map' } },
+      { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 9,
+        filter: ['in', ['get', 'class'], ['literal', ['wood', 'farmland', 'grass', 'wetland', 'rock', 'ice']]],
+        paint: { 'fill-color': ['match', ['get', 'class'], 'wood', '#121C15', 'rock', '#2E2C28', 'ice', '#5C5850', 'wetland', '#16211D', '#24302A'],
+          'fill-opacity': fade(0.55) } },
+      // parks: national parks / reserves / protected areas, tinted with a dashed edge
+      { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', minzoom: 9,
+        paint: { 'fill-color': '#2C3B2F', 'fill-opacity': fade(0.35) } },
+      { id: 'park-line', type: 'line', source: 'omt', 'source-layer': 'park', minzoom: 9,
+        paint: { 'line-color': '#8A8074', 'line-width': 0.8, 'line-dasharray': [4, 3], 'line-opacity': fade(0.6) } },
       { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#0E130F' } },
+      { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 9, layout: { 'line-cap': 'round' },
+        paint: { 'line-color': '#0E130F', 'line-width': ['match', ['get', 'class'], 'river', 1.6, 0.6], 'line-opacity': fade(1) } },
       { id: 'state', type: 'fill', source: 'states', filter: ['in', ['get', 'name'], ['literal', []]],
         paint: { 'fill-color': '#3B4D3E', 'fill-opacity': 0.35 } },
       { id: 'state-line', type: 'line', source: 'states', filter: ['in', ['get', 'name'], ['literal', []]],
@@ -308,22 +331,48 @@ const map = new maplibregl.Map({
       { id: 'borders', type: 'line', source: 'omt', 'source-layer': 'boundary',
         filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
         paint: { 'line-color': 'rgba(138,128,116,0.4)', 'line-width': 0.5, 'line-dasharray': [3, 2] } },
+      { id: 'roads', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 9,
+        filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'track']]],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], '#C4B9AA', ['secondary', 'tertiary'], '#8A8074', '#5C544A'],
+          'line-width': ['match', ['get', 'class'], ['motorway', 'trunk'], 1.6, 'primary', 1.3, ['secondary', 'tertiary'], 0.9, 0.5],
+          'line-opacity': fade(0.7) } },
       { id: 'places', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 5,
         filter: ['in', ['get', 'class'], ['literal', ['city', 'town']]],
-        layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-letter-spacing': 0.06 },
+        layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-letter-spacing': 0.06 },
         paint: { 'text-color': '#8A8074', 'text-halo-color': '#090B09', 'text-halo-width': 1 } },
+      { id: 'road-names', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 11,
+        filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]],
+        layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'ref'], NAME], 'text-font': ['Noto Sans Regular'], 'text-size': 9 },
+        paint: { 'text-color': '#8A8074', 'text-halo-color': '#090B09', 'text-halo-width': 1 } },
+      { id: 'villages', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 10,
+        filter: ['in', ['get', 'class'], ['literal', ['village', 'hamlet']]],
+        layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 9 },
+        paint: { 'text-color': '#8A8074', 'text-halo-color': '#090B09', 'text-halo-width': 1, 'text-opacity': fade(0.85) } },
+      { id: 'park-names', type: 'symbol', source: 'omt', 'source-layer': 'park', minzoom: 9,
+        filter: ['==', ['geometry-type'], 'Point'],   // the park layer carries one label point per park
+        layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-letter-spacing': 0.08,
+          'text-transform': 'uppercase', 'text-max-width': 10 },
+        paint: { 'text-color': '#8A9A84', 'text-halo-color': '#090B09', 'text-halo-width': 1, 'text-opacity': fade(0.85) } },
+      // peaks: name + height, the terrain read-out at close range
+      { id: 'peaks', type: 'symbol', source: 'omt', 'source-layer': 'mountain_peak', minzoom: 9,
+        filter: ['all', ['==', ['get', 'class'], 'peak'], ['has', 'ele']],
+        layout: { 'text-field': ['format', NAME, {}, '\n', {}, ['concat', ['to-string', ['get', 'ele']], ' m'], { 'font-scale': 0.85 }],
+          'text-font': ['Noto Sans Regular'], 'text-size': 9, 'text-letter-spacing': 0.04 },
+        paint: { 'text-color': '#C4B9AA', 'text-halo-color': '#090B09', 'text-halo-width': 1, 'text-opacity': fade(0.9) } },
       { id: 'trips', type: 'line', source: 'trips', layout: { 'line-cap': 'round' },
         // past trips: faint; current trip: its ground shadow under the 3D arc
         paint: { 'line-color': ['case', ['get', 'past'], 'rgba(138,128,116,0.4)', 'rgba(196,185,170,0.22)'], 'line-width': ['case', ['get', 'past'], 0.6, 1] } },
       // pulse ring under each pin; radius + opacity animated in pulse()
       { id: 'pulse', type: 'circle', source: 'pins', paint: {
-        'circle-opacity': 0, 'circle-stroke-width': 1, 'circle-stroke-color': '#E2DCD2', 'circle-pitch-alignment': 'map' } },
+        'circle-opacity': 0, 'circle-stroke-width': 1, 'circle-stroke-color': '#E2DCD2', 'circle-pitch-alignment': 'viewport' } },
       { id: 'pins', type: 'circle', source: 'pins', paint: {
         'circle-radius': ['case', ['get', 'current'], 4, 3],
         'circle-color': ['case', ['get', 'current'], '#E2DCD2', '#8A8074'],
         'circle-stroke-width': ['case', ['get', 'current'], 5, 0],
         'circle-stroke-color': 'rgba(196,185,170,0.18)',
-        'circle-pitch-alignment': 'map' } },
+        'circle-pitch-alignment': 'viewport' } },
       // invisible hover/click target 3px wider than each pin, so the tooltip fires near the dot, not only on it
       { id: 'pins-hit', type: 'circle', source: 'pins', paint: { 'circle-radius': ['case', ['get', 'current'], 7, 6], 'circle-opacity': 0 } },
     ],
@@ -333,26 +382,24 @@ const map = new maplibregl.Map({
 // --- Camera flight: glides along the great circle at a fixed zoom, the 3D arc grows with the same progress ---
 function fly(to, ms, onDone, onFrame = () => {}) {
   cancelAnimationFrame(raf);
-  const c = map.getCenter(), from = { lat: c.lat, lng: c.lng, zoom: map.getZoom() };
+  const c = map.getCenter(), from = { lat: c.lat, lng: c.lng, zoom: map.getZoom(), pitch: map.getPitch() }, pitch = to.pitch ?? VIEW.pitch;
   landing = onDone;
   const t0 = performance.now();
   (function step(now) {
     const t = Math.min(1, (now - t0) / ms), e = ease(t), p = slerp(from, to, e);
-    map.jumpTo({ center: [p.lng, p.lat], zoom: from.zoom + (to.zoom - from.zoom) * e });
+    map.jumpTo({ center: [p.lng, p.lat], zoom: from.zoom + (to.zoom - from.zoom) * e, pitch: from.pitch + (pitch - from.pitch) * e });
     onFrame(e);
     if (t < 1) raf = requestAnimationFrame(step);
     else { landing = null; onDone(); }
   })(t0);
 }
 map.on('zoom', () => setArc(...arcArgs));   // ribbon width is baked per zoom: rebuild so it stays ARC_PX thin when zooming in
-// Window resized (or moved to another monitor): re-fit the globe. A flight in progress lands on its own target.
-addEventListener('resize', () => { if (!landing) map.setZoom(baseZoom(map.getCenter().lat)); });
-// Grabbing the map mid-flight hands control back and lands immediately
-map.getCanvas().addEventListener('pointerdown', () => {
-  if (!landing) return;
-  cancelAnimationFrame(raf);
-  const done = landing; landing = null; done();
-});
+// Window resized (or moved to another monitor): re-fit the globe. A flight lands on its own target; a case study keeps its close-up.
+addEventListener('resize', () => { if (!landing && !study) map.setZoom(baseZoom(map.getCenter().lat)); });
+// Finish a flight now: stop the camera and run its landing (full trip lines, arc, state highlight).
+// Called when the map is grabbed, and before open/case-study start a new flight, so a cut-off flight never leaves a half-drawn trip.
+const land = () => { if (!landing) return; cancelAnimationFrame(raf); const done = landing; landing = null; done(); };
+map.getCanvas().addEventListener('pointerdown', land);
 
 const pinFeatures = () => fc(P.map(p => ({ type: 'Feature', properties: { ...p, current: p.d === cur }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } })));
 const tripFeatures = legs => fc(legs.map(l => ({ type: 'Feature', properties: { past: l.past }, geometry: { type: 'LineString', coordinates: l.coords } })));
@@ -362,14 +409,15 @@ const setStates = list => {
 };
 
 function render(dir = 0, pick) {
-  cur = dates[i];
+  cur = dates[i]; study = false;
   const now = P.filter(p => p.d === cur);
   const stops = dates.slice(0, i + 1).map(d => P.find(p => p.d === d));
   const leg = i > 0 ? [stops[i - 1], stops[i]] : null;
 
-  $('trip').innerHTML = leg
-    ? `<b>${leg[0].city}</b> → <b>${leg[1].city}</b> · ${Math.round(angle(leg[0], leg[1]) * 6371).toLocaleString()} km`
-    : 'Starting point';
+  const b = t => Object.assign(document.createElement('b'), { textContent: t });   // city names come from the sheet: text only, never HTML
+  $('trip').replaceChildren(...(leg
+    ? [b(leg[0].city), ' → ', b(leg[1].city), ` · ${Math.round(angle(leg[0], leg[1]) * 6371).toLocaleString()} km`]
+    : ['Starting point']));
   $('year').textContent = cur.slice(0, 4);   // month stays on the card and the rail, not the big title
   $('count').textContent = `${now.length} project${now.length > 1 ? 's' : ''} · ${i + 1} of ${dates.length}`;
   $('list').replaceChildren(...now.map(p => {
@@ -420,13 +468,13 @@ function show(p) {
   $('c-title').textContent = p.title;
   $('c-place').textContent = `${p.city}, ${p.region}`;
   $('c-coord').textContent = coord(p);
-  $('c-text').textContent = LOREM;
+  $('c-text').textContent = p.text || LOREM;
   $('card').hidden = false;
 }
 
 function open(p) {
-  show(p);
-  fly({ lat: p.lat, lng: p.lng, zoom: baseZoom(p.lat) }, reduce ? 600 : 900, () => {});
+  land(); study = false; show(p);
+  fly({ lat: p.lat, lng: p.lng, zoom: baseZoom(p.lat) }, reduce ? 600 : 900, () => setStates(P.filter(x => x.d === cur)));   // relight after a case-study zoom
 }
 
 function go(k, pick) {
@@ -449,8 +497,8 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape') $('card').hidden = true;
 });
 $('close').onclick = () => $('card').hidden = true;
-// Case study: zoom 30x into the open project; the next scroll/click flies back out to the base view
-$('cta').onclick = () => fly({ lat: shown.lat, lng: shown.lng, zoom: baseZoom(shown.lat) + Math.log2(30) }, reduce ? 1800 : 2600, () => {});
+// Case study: zoom 300x into the open project and tilt to a 75° front-facing terrain view, state highlight off; the next stop flies back out to the base view
+$('cta').onclick = () => (land(), study = true, setStates([]), fly({ lat: shown.lat, lng: shown.lng, zoom: baseZoom(shown.lat) + Math.log2(300), pitch: 75 }, reduce ? 1800 : 2600, () => {}));
 
 // Timeline rail, newest on the left: every year with work gets a big dot, spaced equally; that year's month projects
 // (newest first) split the gap between the year after it and the year itself. Every project dot is a scroll stop.
@@ -463,7 +511,7 @@ const rail = yrs.flatMap((y, k) => {
 }).map(r => {
   const stop = dates.indexOf(r.date), li = document.createElement('li'), b = document.createElement('button');
   r.stop = stop < 0 ? dates.findLastIndex(d => d.startsWith(r.year)) : stop;
-  li.className = (r.year ? 'yr' : 'mo') + (stop < 0 ? ' mark' : '');
+  li.className = (r.year ? '' : 'mo') + (stop < 0 ? ' mark' : '');
   li.style.left = `calc(3px + (100% - 6px) * ${r.pos})`;
   b.type = 'button';
   b.innerHTML = `<span class="dot"></span>${r.year || ''}`;
