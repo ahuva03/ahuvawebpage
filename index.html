@@ -300,9 +300,7 @@ const map = new maplibregl.Map({
         attribution: 'Terrain: <a href="https://github.com/tilezen/joerd" target="_blank">Tilezen / AWS</a>' },
       relief: { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
       grid: { type: 'geojson', data: graticule() },
-      // Natural Earth 10m admin-1: every state of India, USA, Pakistan (simplified to 0.02°, sub-pixel at globe view).
-      // Pakistan names spelled out (F.C.T. → Islamabad Capital Territory, K.P. → Khyber Pakhtunkhwa, Sind → Sindh …);
-      // its Punjab is 'Punjab (Pakistan)' so India's 'Punjab' stays unique.
+      // Natural Earth 10m admin-1: every state of India and USA (simplified to 0.02°, sub-pixel at globe view).
       states: { type: 'geojson', data: 'states.json' },
       trips: { type: 'geojson', data: fc([]) },
       pins: { type: 'geojson', data: fc([]) },
