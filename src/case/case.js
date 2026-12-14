@@ -1,6 +1,6 @@
 // CASE: "View case study" → one transition into a horizontal strip of the project's media.
 // Zoom 1.5 s (here); card fill + strip fade 1.0 s (src/ui/style.css); all three start together.
-// Strip: [map + card gap] [media in file-name order, sheet text blocks spread evenly] [Next project →]
+// Strip: [map + card gap] [media name_1 … name_N, sheet text 1–3 between them (weave.js)] [Next project →]
 import { fly, land, baseZoom } from '../camera/camera.js';
 import { setStates } from '../globe/globe.js';
 import { $, shown } from '../ui/ui.js';
@@ -35,10 +35,6 @@ export function initCase(m, handlers) {
 const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text ? { textContent: text } : {});
 const VIDEO = /\.(mp4|webm)$/i;
 
-// ponytail: placeholder photos (picsum) until a project's folder has media; drop once every project has its own
-const placeholders = p => [[1200, 900], [900, 1200], [1600, 900], [1000, 1000], [1400, 900], [900, 1200]]
-  .map(([w, h], k) => `https://picsum.photos/seed/${p.folder}-${k}/${w}/${h}`);
-
 function media(src) {
   const m = VIDEO.test(src) ? Object.assign(el('video'), { muted: true, loop: true, autoplay: true, playsInline: true }) : Object.assign(el('img'), { alt: '' });
   m.src = src;
@@ -46,10 +42,9 @@ function media(src) {
 }
 
 async function build(p, r) {
-  const files = (await MEDIA)[p.folder];
-  const items = files?.length ? files.map(f => media(`projects/${p.folder}/${f}`)) : placeholders(p).map(media);
-  const blocks = p.blocks.map(b => { const t = el('div', 'txt'); t.append(el('h3', '', b.heading), el('p', '', b.text)); return t; });
-  weave(items, blocks);   // text blocks spread evenly between the media
+  const files = (await MEDIA)[p.folder] || [];   // no folder yet → text only
+  const text = t => { if (!t) return null; const d = el('div', 'txt'); d.append(...t.split(/\n+/).map(l => el('p', '', l))); return d; };
+  const items = weave(files.map(f => media(`projects/${p.folder}/${f}`)), p.texts.map(text));
   const gap = el('div', 'gap'); gap.style.width = `${r.right}px`;   // map + card: the first media starts at the card's right edge
   const more = on.hasNext(), end = el('div', 'end'), next = el('button', 'cta', more ? 'Next project →' : '← Back to Atlas');
   next.type = 'button';

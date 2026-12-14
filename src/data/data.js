@@ -2,8 +2,8 @@
 // One row per project, so adding/removing work needs no code change.
 // Sheet edits show up here ~5 min later (Google's publish cache).
 // Columns: year, month (blank = sits on the year dot), title, city, region, state (name in states.json, blank = region),
-//          lat, lng, text (card copy, blank = placeholder), hidden (TRUE = left out),
-//          blocks (case-study text blocks, one per line: `Heading | paragraph`; blank = none).
+//          lat, lng, brief (card copy, blank = placeholder), hidden (TRUE = left out),
+//          text 1, text 2, text 3 (case-study text blocks, blank = left out). Other columns are ignored.
 // year/month are separate numbers because Sheets turns '2019.10' into 2019.1.
 export const PROJECTS_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ-RJ48y5UhICs6JECsHHdEhFKTPQITwVAswjTrZKPRMpanq1QJAcLA0z_le1_clwGMNZLdQ2X94pgR/pub?output=csv';
 
@@ -30,13 +30,12 @@ export function toProject(r) {
     && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
   if (!ok) { console.warn('projects.csv: skipped row', r); return null; }
   return { d: m ? `${y}.${String(m).padStart(2, '0')}` : `${y}`, title: r.title, city: r.city || r.title, region: r.region,
-    state: r.state || undefined, lat, lng, text: r.text, folder: slug(r.title), blocks: toBlocks(r.blocks) };
+    state: r.state || undefined, lat, lng, text: r.brief, folder: slug(r.title),
+    texts: [r['text 1'], r['text 2'], r['text 3']] };
 }
 
 // Case-study media folder: projects/<folder>/, named from the title ('Shunya Farms' → 'shunya-farms').
 export const slug = s => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const toBlocks = s => (s || '').split('\n').map(l => l.split('|')).filter(([h, t]) => h?.trim() && t?.trim())
-  .map(([h, ...t]) => ({ heading: h.trim(), text: t.join('|').trim() }));
 
 export const loadProjects = () => fetch(PROJECTS_URL, { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '')
   .then(t => t ? parseCSV(t).map(toProject).filter(Boolean) : []);

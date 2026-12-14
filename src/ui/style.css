@@ -83,7 +83,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #strip .gap { pointer-events: none; }
 #strip img, #strip video { display: block; width: auto; object-fit: cover; background: #111; }
 #strip .txt { width: min(520px, 40vw); box-sizing: border-box; padding: 28vh 48px 0; background: #000; display: grid; align-content: start; gap: 16px; }
-#strip .txt h3 { margin: 0; font-size: clamp(26px, 2.8vw, 40px); font-weight: 300; letter-spacing: -0.03em; }
 #strip .txt p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--muted); max-width: 44ch; }
 #strip .end { width: 60vw; display: grid; place-items: center; background: var(--bg); }
 #bar { position: fixed; left: 0; bottom: 0; z-index: 4; height: 2px; width: 0; background: var(--fg); opacity: 0; transition: opacity .4s; }
