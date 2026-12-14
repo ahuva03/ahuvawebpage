@@ -2,7 +2,7 @@
 
 Globe portfolio: projects from a Google Sheet, flown to one stop at a time along a timeline, each opening a project card.
 
-Scope (`refactor/packages`): from one `index.html` (the whole codebase) → a clean split into `src/<node>/`, structured for further work, with a README per node.
+Scope (`refactor/packages`): from one `index.html` (the whole codebase) → a clean split into `src/<node>/`, structured for further work, with a README per node. **Layer 1 split: built.**
 Later: build the case-study page (design: [`docs/case-study/README.md`](../case-study/README.md)).
 
 ## States
@@ -20,15 +20,16 @@ Later: build the case-study page (design: [`docs/case-study/README.md`](../case-
 ## Children
 | Node | Path | SubFunctions | Type | Status |
 |---|---|---|---|---|
-| GLOBE | `src/globe/` | createMap, graticule, arcLayer, arcVerts, pulse | parent | planned |
-| UI | `src/ui/` | show, fillNow, buildRail, bindTip, fail | parent | planned |
-| CTRL | `src/ctrl/` | boot, render, go, open, onInput | parent | planned |
-| CAMERA | `src/camera/` | baseZoom, slerp, ease, fly, land | parent | planned |
-| DATA | `src/data/` | loadProjects, parseCSV, toProject, dates | parent | planned |
-| CASE | `src/case/` | openCase, buildStrip, exitCase | parent | planned (template, no code) |
+| GLOBE | `src/globe/` | createMap, ready, setArc, pinFeatures, setStates | parent | built |
+| UI | `src/ui/` | show, fillNow, buildRail, bindTip, fail | parent | built |
+| CTRL | `src/ctrl/` | render, open, go (+ boot, inputs) | parent | built |
+| CAMERA | `src/camera/` | baseZoom, slerp, ease, fly, land | parent | built |
+| DATA | `src/data/` | loadProjects, parseCSV, toProject, datesOf, slug | parent | built |
+| CASE | `src/case/` | initCase, openCase, exitCase, caseMode, weave | parent | built |
 
+Outside `src/`: `projects/` (case-study media + `media.json`), `tools/` (`media.mjs` list generator, `check.mjs` helper checks), `.github/workflows/media.yml` (rebuilds `media.json` on push to main).
 Shared files stay at the root: `index.html` (markup shell, loads `src/ctrl/main.js`) and `states.json` (the map style loads it by relative URL).
-Until the split lands, all code is still in `index.html`.
+Each folder has its own node README. Entry: `src/ctrl/main.js` (ES modules, no build step; works on GitHub Pages).
 
 ## Merges
 1. **Element builder**: STOP, FLYING DOM repeats

@@ -1,6 +1,6 @@
 # Case study page: proposed design
 
-Status: **for review**, branch `feat/project-dets`. Prototype done (v10); no page code changed yet. Open questions below to settle in review.
+Status: **built** in `src/case/` (branch `refactor/packages`). Q5 settled as (b); Q9 kept as designed.
 
 ## Intent
 
