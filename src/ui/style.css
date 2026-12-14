@@ -17,8 +17,8 @@ html, body { height: 100%; margin: 0; }
 body {
   background: var(--bg); color: var(--fg); font: 14px var(--font);
   overflow: hidden; -webkit-font-smoothing: antialiased;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-left: max(16px, var(--sl));
+  padding-right: max(16px, var(--sr));
 }
 #map { position: fixed; inset: 0; background: var(--bg); }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
@@ -52,7 +52,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .rail li[aria-current="step"] .dot { background: var(--fg); border-color: var(--fg); transform: scale(1.3); }
 .rail li[aria-current="step"] button { color: var(--fg); }
 
-
 .card { position: fixed; z-index: 3; top: calc(110px + var(--st)); right: calc(39px + 2cm + var(--sr)); width: min(300px, calc(100vw - 48px)); max-height: calc(100% - 230px - var(--st) - var(--sb)); overflow: auto; background: var(--panel); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 2px; padding: 20px; display: grid; gap: 12px; }
 .card h2 { margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
 .card .meta { font-size: 12px; color: var(--muted); display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
@@ -71,13 +70,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .maplibregl-ctrl-attrib-button { filter: invert(1) opacity(.5); }
 
 /* Case study: card fills the height in place and the strip fades in (1.0 s) while the camera zooms (1.5 s, src/case/case.js) */
-.card { transition: top 1s cubic-bezier(.25,.1,.25,1), min-height 1s cubic-bezier(.25,.1,.25,1), padding 1s cubic-bezier(.25,.1,.25,1), background-color 1s, border-color 1s; }
+.card { transition: top 1s, min-height 1s, padding 1s, background-color 1s, border-color 1s; }
 .card.case { top: 0; min-height: calc(72vh - 22px); max-height: none; padding-top: 28vh; align-content: start; background: var(--bg); border-color: transparent; }   /* 72vh - 22px = full height minus padding + border */
 .card.case .cta, .card.case .close { display: none; }
-.card.leaving { transition-property: top, min-height, padding, background-color, border-color, transform; transition-duration: 1s; }
+.card.leaving { transition-property: top, min-height, padding, background-color, border-color, transform; }
 .brand, .now, .rail { transition: opacity 1s; }
 .incase .brand, .incase .now, .incase .rail { opacity: 0; pointer-events: none; }
-#strip { position: fixed; inset: 0; z-index: 2; display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; opacity: 0; pointer-events: none; transition: opacity 1s cubic-bezier(.25,.1,.25,1); outline: none; }
+#strip { position: fixed; inset: 0; z-index: 2; display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; opacity: 0; pointer-events: none; transition: opacity 1s; outline: none; }
 #strip::-webkit-scrollbar { display: none; }
 #strip.on { opacity: 1; pointer-events: auto; }
 #strip > * { flex: none; height: 100vh; }

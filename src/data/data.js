@@ -1,5 +1,5 @@
 // DATA: published Google Sheet (CSV) → project objects. Pure: no DOM, no map.
-// Projects come from the published Google Sheet (CSV): one row per project, so adding/removing work needs no code change.
+// One row per project, so adding/removing work needs no code change.
 // Sheet edits show up here ~5 min later (Google's publish cache).
 // Columns: year, month (blank = sits on the year dot), title, city, region, state (name in states.json, blank = region),
 //          lat, lng, text (card copy, blank = placeholder), hidden (TRUE = left out),

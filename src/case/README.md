@@ -6,7 +6,7 @@ Design: [`docs/case-study/README.md`](../../docs/case-study/README.md). Media ru
 
 ## States
 ```
-STOP ──cta──▶ busy (1.5 s) ──▶ open (study = true) ──"← Atlas" / Esc / Next──▶ busy (1.5 s) ──▶ STOP
+STOP ──cta──▶ busy (1.5 s) ──▶ open ──"← Atlas" / Esc / Next──▶ busy (1.5 s) ──▶ STOP
 ```
 `caseMode()` = `globe | busy | open`. CTRL ignores wheel and arrows unless `globe`; while `open` the strip scrolls natively.
 

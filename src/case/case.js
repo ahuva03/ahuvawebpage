@@ -51,9 +51,9 @@ async function build(p, r) {
   const blocks = p.blocks.map(b => { const t = el('div', 'txt'); t.append(el('h3', '', b.heading), el('p', '', b.text)); return t; });
   weave(items, blocks);   // text blocks spread evenly between the media
   const gap = el('div', 'gap'); gap.style.width = `${r.right}px`;   // map + card: the first media starts at the card's right edge
-  const end = el('div', 'end'), next = el('button', 'cta', on.hasNext() ? 'Next project →' : '← Back to Atlas');
+  const more = on.hasNext(), end = el('div', 'end'), next = el('button', 'cta', more ? 'Next project →' : '← Back to Atlas');
   next.type = 'button';
-  next.onclick = () => exitCase(on.hasNext() ? on.next : on.exit);
+  next.onclick = () => exitCase(more ? on.next : on.exit);
   end.append(next);
   strip.replaceChildren(gap, ...items, end);
 }

@@ -74,8 +74,7 @@ export function bindTip(map, P, onPick) {
   const tip = $('tip');
   map.on('mousemove', 'pins-hit', e => {
     const p = e.features[0].properties;
-    tip.innerHTML = '';
-    tip.append(p.title, document.createElement('br'), Object.assign(document.createElement('span'), { textContent: `${p.city} · ${p.d}` }));
+    tip.replaceChildren(p.title, document.createElement('br'), Object.assign(document.createElement('span'), { textContent: `${p.city} · ${p.d}` }));
     tip.style.left = `${e.originalEvent.clientX}px`; tip.style.top = `${e.originalEvent.clientY}px`;
     tip.hidden = false;
     map.getCanvas().style.cursor = 'pointer';

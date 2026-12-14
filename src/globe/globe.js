@@ -82,7 +82,7 @@ function arcVerts(a, b, upto = 1, n = 128) {
 }
 let arcArgs = [];
 export const setArc = (leg, upto) => { arcArgs = [leg, upto]; arcLayer.set(leg ? arcVerts(...leg, upto) : null); map.triggerRepaint(); };
-export const fc = features => ({ type: 'FeatureCollection', features });
+const fc = features => ({ type: 'FeatureCollection', features });
 
 // Lat/long grid every 15°, densified so lines follow the globe's curve
 function graticule() {
@@ -202,8 +202,9 @@ export const setStates = list => {
 
 // Pulse: every pin sends out a ring that grows and fades; the current stop's ring is bright, the rest faint.
 // Reduce Motion: same ring, slower.
+const PULSE = reduce ? 4000 : 2200;   // ms per ring
 function pulse(now) {
-  const k = (now % (reduce ? 4000 : 2200)) / (reduce ? 4000 : 2200);
+  const k = now % PULSE / PULSE;
   map.setPaintProperty('pulse', 'circle-radius', ['case', ['get', 'current'], 4.5 + k * 16, 3 + k * 9]);
   map.setPaintProperty('pulse', 'circle-stroke-opacity', ['case', ['get', 'current'], 0.75 * (1 - k), 0.28 * (1 - k)]);
   requestAnimationFrame(pulse);

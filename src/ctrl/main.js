@@ -12,7 +12,7 @@ if (!P.length) {
   throw new Error(`no projects loaded from ${PROJECTS_URL}`);
 }
 const dates = datesOf(P);
-let i = 0, cur = dates[0], lock = false, study = false;   // study: camera is in a case-study close-up
+let i = 0, cur = dates[0], lock = false;
 
 // MAP LOAD
 let map;
@@ -21,13 +21,13 @@ catch (err) { fail('Couldn’t start the map.'); throw err; }
 useMap(map);
 
 // Window resized (or moved to another monitor): re-fit the globe. A flight lands on its own target; a case study keeps its close-up.
-addEventListener('resize', () => { if (!flying() && !study) map.setZoom(baseZoom(map.getCenter().lat)); });
+addEventListener('resize', () => { if (!flying() && caseMode() === 'globe') map.setZoom(baseZoom(map.getCenter().lat)); });
 // Grabbing the map finishes a flight now, so a cut-off flight never leaves a half-drawn trip.
 map.getCanvas().addEventListener('pointerdown', land);
 
 // FLYING → STOP: go to stop i, draw the trip so far, fly there
 function render(dir = 0, pick) {
-  cur = dates[i]; study = false;
+  cur = dates[i];
   const now = P.filter(p => p.d === cur);
   const stops = dates.slice(0, i + 1).map(d => P.find(p => p.d === d));
   const leg = i > 0 ? [stops[i - 1], stops[i]] : null;
@@ -58,8 +58,8 @@ function render(dir = 0, pick) {
 
 // short hop to one project inside the current stop
 function open(p) {
-  land(); study = false; show(p);
-  fly({ lat: p.lat, lng: p.lng, zoom: baseZoom(p.lat) }, reduce ? 600 : 900, () => setStates(P.filter(x => x.d === cur)));   // relight after a case-study zoom
+  land(); show(p);
+  fly({ lat: p.lat, lng: p.lng, zoom: baseZoom(p.lat) }, reduce ? 600 : 900, relight);
 }
 
 function go(k, pick) {
@@ -86,9 +86,9 @@ addEventListener('keydown', e => {
 });
 $('close').onclick = () => $('card').hidden = true;
 // CASE: "View case study" opens the strip (src/case/); leaving relights the stop's states
-const relight = () => { study = false; setStates(P.filter(p => p.d === cur)); };
+const relight = () => setStates(P.filter(p => p.d === cur));
 initCase(map, { exit: relight, next: () => { relight(); go(i + 1); }, hasNext: () => i < dates.length - 1 });
-$('cta').onclick = () => { study = true; openCase(); };
+$('cta').onclick = openCase;
 
 const rail = buildRail(P, dates, go);
 bindTip(map, P, p => go(dates.indexOf(p.d), p));   // jump the timeline to this pin's stop

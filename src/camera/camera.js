@@ -5,15 +5,15 @@
 // MapLibre zoom is in pixels, so scale it by the window vs the 1440x900 reference; the larger ratio keeps the screen covered.
 export const VIEW = { zoom0: 3.84 + Math.log2(1.5), pitch: 22, ref: [1440, 900] };
 const fit = () => Math.log2(Math.max(innerWidth / VIEW.ref[0], innerHeight / VIEW.ref[1]));
-export const baseZoom = lat => VIEW.zoom0 + fit() + Math.log2(Math.cos(lat * Math.PI / 180));
+export const baseZoom = lat => VIEW.zoom0 + fit() + Math.log2(Math.cos(lat * R));
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;   // Reduce Motion timings live here
 
 // --- Great-circle maths ---
-export const R = Math.PI / 180;
-export const vec = p => [Math.cos(p.lat * R) * Math.cos(p.lng * R), Math.cos(p.lat * R) * Math.sin(p.lng * R), Math.sin(p.lat * R)];
+const R = Math.PI / 180;
+const vec = p => [Math.cos(p.lat * R) * Math.cos(p.lng * R), Math.cos(p.lat * R) * Math.sin(p.lng * R), Math.sin(p.lat * R)];
 export const angle = (a, b) => { const u = vec(a), v = vec(b); return Math.acos(Math.min(1, Math.max(-1, u[0] * v[0] + u[1] * v[1] + u[2] * v[2]))); };
 // Flight easing: smootherstep, still at take-off and landing.
-export const ease = t => t * t * t * (t * (6 * t - 15) + 10);
+const ease = t => t * t * t * (t * (6 * t - 15) + 10);
 export function slerp(a, b, e) {
   const u = vec(a), v = vec(b), ang = angle(a, b), s = Math.sin(ang);
   const k1 = s > 1e-3 ? Math.sin((1 - e) * ang) / s : 1 - e, k2 = s > 1e-3 ? Math.sin(e * ang) / s : e;
