@@ -25,35 +25,43 @@ addEventListener('resize', () => { if (!flying() && caseMode() === 'globe') map.
 // Grabbing the map finishes a flight now, so a cut-off flight never leaves a half-drawn trip.
 map.getCanvas().addEventListener('pointerdown', land);
 
-// FLYING → STOP: go to stop i, draw the trip so far, fly there
-function render(dir = 0, pick) {
+// Trip path: only the leg being flown is drawn (3D arc + ground shadow), growing with the flight;
+// after landing it wipes away from the start point over WIPE ms. No past or future legs.
+const WIPE = 900;
+let wipe = 0;
+function path(leg, upto = 1, from = 0) {
+  setArc(leg, upto, from);
+  const line = leg && legLine(...leg), n = line ? line.length - 1 : 0;
+  map.getSource('trips').setData(tripFeatures(line && line.slice(Math.floor(from * n), Math.max(Math.floor(from * n) + 2, Math.ceil(upto * n) + 1))));
+}
+function clear(leg) {
+  const t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / WIPE);
+    if (k < 1) { path(leg, 1, k * k * (3 - 2 * k)); wipe = requestAnimationFrame(step); } else path(null);
+  };
+  wipe = requestAnimationFrame(step);
+}
+
+// FLYING → STOP: go to stop i, draw the leg from where we were, fly there
+function render(pick) {
+  const was = P.find(p => p.d === cur);
   cur = dates[i];
   const now = P.filter(p => p.d === cur);
-  const stops = dates.slice(0, i + 1).map(d => P.find(p => p.d === d));
-  const leg = i > 0 ? [stops[i - 1], stops[i]] : null;
+  const leg = was.d !== cur ? [was, now[0]] : null;
 
-  fillNow({ now, leg, cur, i, total: dates.length, rail, onPick: open });
-  show(pick || now[0]);   // card opens on every stop: the clicked pin, else the stop's first project (the list switches it)
+  fillNow({ now, cur, i, total: dates.length, rail });
+  show(pick || now[0]);   // card opens on every stop: the clicked pin, else the stop's first project
 
   const lat = now.reduce((a, p) => a + p.lat, 0) / now.length, lng = now.reduce((a, p) => a + p.lng, 0) / now.length;
   const c = map.getCenter(), to = { lat, lng, zoom: baseZoom(lat) };
   const ms = (reduce ? 1400 : 2000) + angle({ lat: c.lat, lng: c.lng }, to) * (reduce ? 400 : 800);
-  const legs = stops.slice(1).map((s, k) => ({ coords: legLine(stops[k], s), past: k < i - 1 }));
-  const drawing = dir > 0, settled = drawing ? legs.slice(0, -1) : legs, full = drawing ? legs[legs.length - 1] : null;
-
   map.getSource('pins').setData(pinFeatures(P, cur));   // every pin always shown; the current stop's are highlighted
-  map.getSource('trips').setData(tripFeatures(settled));
-  setArc(leg && !full ? leg : null);   // the 3D arc is always the leg into the current stop
+  cancelAnimationFrame(wipe); path(null);   // a new flight clears whatever was still on screen
   fly(to, ms, () => {
     setStates(now);   // highlight on landing; the previous state stays lit while flying away
-    map.getSource('trips').setData(tripFeatures(legs));
-    setArc(leg);
-  }, e => {
-    if (!full) return;
-    const n = Math.max(2, Math.ceil(e * (full.coords.length - 1)) + 1);
-    map.getSource('trips').setData(tripFeatures([...settled, { coords: full.coords.slice(0, n), past: false }]));
-    setArc(leg, e);
-  });
+    if (leg) clear(leg);
+  }, e => leg && path(leg, e));
 }
 
 // short hop to one project inside the current stop
@@ -65,8 +73,7 @@ function open(p) {
 function go(k, pick) {
   const n = Math.max(0, Math.min(dates.length - 1, k));
   if (n === i) { if (pick) open(pick); return; }
-  const dir = Math.sign(n - i);
-  i = n; render(dir, pick);
+  i = n; render(pick);
 }
 
 // Inputs

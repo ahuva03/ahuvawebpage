@@ -3,7 +3,7 @@
 // Strip: [map + card gap] [media name_1 … name_N, sheet text 1–3 between them (weave.js)] [Next project →]
 import { fly, land, baseZoom } from '../camera/camera.js';
 import { setStates } from '../globe/globe.js';
-import { $, shown } from '../ui/ui.js';
+import { $, shown, settle } from '../ui/ui.js';
 import { weave } from './weave.js';
 
 const T = 1500;
@@ -55,6 +55,7 @@ async function build(p, r) {
 
 export async function openCase() {
   if (mode !== 'globe') return;
+  settle();   // finish any running title/brief retype before the card becomes the case-study panel
   const p = shown, r = card.getBoundingClientRect();
   dx = (innerWidth - r.left) / 2;
   mode = 'busy'; land(); setStates([]);

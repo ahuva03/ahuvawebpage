@@ -9,10 +9,11 @@ const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}
 
 let map;
 // 3D trip arc. MapLibre lines are flat, so the current leg is drawn by a small custom WebGL layer: a ~2px ribbon that
-// leaves the start pin, rises with sin(πt) to a peak mid-way and lands on the next pin. MapLibre's own globe shader
+// leaves the start pin, rises on a gentle convex sin(πt) curve to a peak mid-way and lands on the next pin. MapLibre's own globe shader
 // (projectTileFor3D) lifts each point straight up from the surface and depth-tests it, so the arc hides behind the horizon.
 // The flat ground track stays underneath as its shadow.
-const RISE = 0.12, RISE_MAX = 900e3, ARC_PX = 2.2;   // peak = 12% of trip length (max 900 km); ribbon width on screen
+const RISE = 0.25, RISE_MAX = 2000e3, ARC_PX = 2.2;   // peak = 25% of trip length (max 2000 km); ribbon width on screen
+const TILT = 30 * Math.PI / 180;   // arc plane leans this far to the left of travel, so the curve reads from above too
 const arcLayer = {
   id: 'arc', type: 'custom', renderingMode: '3d', count: 0,
   onAdd(map, gl) { this.gl = gl; this.buf = gl.createBuffer(); },
@@ -62,15 +63,20 @@ void main() { fragColor = u_color; }`));
 };
 // Ribbon vertices for leg a→b drawn up to progress `upto`: [mercX, mercY, metres up] × 2 per sample (left/right edge).
 // Ends sit on the 3D terrain so they meet the pins in the mountains too.
-function arcVerts(a, b, upto = 1, n = 128) {
+function arcVerts(a, b, upto = 1, from = 0, n = 128) {   // draws t in [from, upto] of the leg
   const peak = Math.min(RISE * angle(a, b) * 6371e3, RISE_MAX);
-  if (peak < 1e3 || upto <= 0) return null;
+  const j0 = Math.floor(n * from), m = Math.max(1, Math.round(n * upto));
+  if (peak < 1e3 || m <= j0) return null;
   const ea = map.queryTerrainElevation([a.lng, a.lat]) || 0, eb = map.queryTerrainElevation([b.lng, b.lat]) || 0;
   const half = ARC_PX / 2 / (512 * 2 ** map.getZoom());   // screen px → mercator units (same at every latitude)
-  const m = Math.max(1, Math.round(n * upto)), pts = [];
-  for (let j = 0; j <= m; j++) {
+  const pts = [];
+  for (let j = j0; j <= m; j++) {
     const t = j / n, g = slerp(a, b, t), c = maplibregl.MercatorCoordinate.fromLngLat([g.lng, g.lat]);
-    pts.push([c.x, c.y, peak * Math.sin(Math.PI * t) + ea + (eb - ea) * t]);
+    const g2 = slerp(a, b, t + 1e-3), c2 = maplibregl.MercatorCoordinate.fromLngLat([g2.lng, g2.lat]);
+    let dx = c2.x - c.x; const dy = c2.y - c.y; if (Math.abs(dx) > 0.5) dx -= Math.sign(dx);   // across the antimeridian
+    const d = Math.hypot(dx, dy) || 1, h = peak * Math.sin(Math.PI * t);   // gentle convex bow: height is above the ground, so it rides the earth's curve
+    const side = h * Math.sin(TILT) * c.meterInMercatorCoordinateUnits() / d;   // left of travel = (dy, -dx) in mercator (y points south)
+    pts.push([c.x + dy * side, c.y - dx * side, h * Math.cos(TILT) + ea + (eb - ea) * t]);
   }
   const out = new Float32Array(pts.length * 6);
   pts.forEach((q, j) => {
@@ -81,7 +87,7 @@ function arcVerts(a, b, upto = 1, n = 128) {
   return out;
 }
 let arcArgs = [];
-export const setArc = (leg, upto) => { arcArgs = [leg, upto]; arcLayer.set(leg ? arcVerts(...leg, upto) : null); map.triggerRepaint(); };
+export const setArc = (leg, upto, from) => { arcArgs = [leg, upto, from]; arcLayer.set(leg ? arcVerts(...leg, upto, from) : null); map.triggerRepaint(); };
 const fc = features => ({ type: 'FeatureCollection', features });
 
 // Lat/long grid every 15°, densified so lines follow the globe's curve
@@ -117,22 +123,22 @@ export function createMap(first) {   // throws when WebGL is unavailable: caller
         pins: { type: 'geojson', data: fc([]) },
       },
       layers: [
-        { id: 'land', type: 'background', paint: { 'background-color': '#262B1C' } },
+        { id: 'land', type: 'background', paint: { 'background-color': '#131B0E' } },
         { id: 'hillshade', type: 'hillshade', source: 'shade', paint: {
-          'hillshade-shadow-color': '#070805', 'hillshade-highlight-color': '#A39577', 'hillshade-accent-color': '#343C25',
+          'hillshade-shadow-color': '#030402', 'hillshade-highlight-color': '#A39577', 'hillshade-accent-color': '#1C2613',
           'hillshade-exaggeration': 0.55, 'hillshade-illumination-direction': 315, 'hillshade-illumination-anchor': 'map' } },
         { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 9,
           filter: ['in', ['get', 'class'], ['literal', ['wood', 'farmland', 'grass', 'wetland', 'rock', 'ice']]],
-          paint: { 'fill-color': ['match', ['get', 'class'], 'wood', '#1A2014', 'rock', '#302D25', 'ice', '#5E5849', 'wetland', '#1B2117', '#2C3221'],
+          paint: { 'fill-color': ['match', ['get', 'class'], 'wood', '#0C1309', 'rock', '#302D25', 'ice', '#5E5849', 'wetland', '#0D130A', '#182110'],
             'fill-opacity': fade(0.55) } },
         // parks: national parks / reserves / protected areas, tinted with a dashed edge
         { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', minzoom: 9,
-          paint: { 'fill-color': '#343C25', 'fill-opacity': fade(0.35) } },
+          paint: { 'fill-color': '#1C2613', 'fill-opacity': fade(0.35) } },
         { id: 'park-line', type: 'line', source: 'omt', 'source-layer': 'park', minzoom: 9,
           paint: { 'line-color': '#A39577', 'line-width': 0.8, 'line-dasharray': [4, 3], 'line-opacity': fade(0.6) } },
-        { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#0B0D09' } },
+        { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#000000' } },
         { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 9, layout: { 'line-cap': 'round' },
-          paint: { 'line-color': '#0B0D09', 'line-width': ['match', ['get', 'class'], 'river', 1.6, 0.6], 'line-opacity': fade(1) } },
+          paint: { 'line-color': '#000000', 'line-width': ['match', ['get', 'class'], 'river', 1.6, 0.6], 'line-opacity': fade(1) } },
         { id: 'state', type: 'fill', source: 'states', filter: ['in', ['get', 'name'], ['literal', []]],
           paint: { 'fill-color': '#55613A', 'fill-opacity': 0.35 } },
         { id: 'state-line', type: 'line', source: 'states', filter: ['in', ['get', 'name'], ['literal', []]],
@@ -173,8 +179,8 @@ export function createMap(first) {   // throws when WebGL is unavailable: caller
             'text-font': ['Noto Sans Regular'], 'text-size': 9, 'text-letter-spacing': 0.04 },
           paint: { 'text-color': '#CDBE9F', 'text-halo-color': '#0C0D09', 'text-halo-width': 1, 'text-opacity': fade(0.9) } },
         { id: 'trips', type: 'line', source: 'trips', layout: { 'line-cap': 'round' },
-          // past trips: faint; current trip: its ground shadow under the 3D arc
-          paint: { 'line-color': ['case', ['get', 'past'], 'rgba(163,149,119,0.4)', 'rgba(205,190,159,0.22)'], 'line-width': ['case', ['get', 'past'], 0.6, 1] } },
+          // the leg being flown: its ground shadow under the 3D arc
+          paint: { 'line-color': 'rgba(205,190,159,0.22)', 'line-width': 1 } },
         // pulse ring under each pin; radius + opacity animated in pulse()
         { id: 'pulse', type: 'circle', source: 'pins', paint: {
           'circle-opacity': 0, 'circle-stroke-width': 1, 'circle-stroke-color': '#F7F5F0', 'circle-pitch-alignment': 'viewport' } },
@@ -194,7 +200,7 @@ export function createMap(first) {   // throws when WebGL is unavailable: caller
 }
 
 export const pinFeatures = (P, cur) => fc(P.map(p => ({ type: 'Feature', properties: { ...p, current: p.d === cur }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } })));
-export const tripFeatures = legs => fc(legs.map(l => ({ type: 'Feature', properties: { past: l.past }, geometry: { type: 'LineString', coordinates: l.coords } })));
+export const tripFeatures = coords => fc(coords ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }] : []);
 export const setStates = list => {
   const f = ['in', ['get', 'name'], ['literal', [...new Set(list.map(p => p.state || p.region))]]];
   map.setFilter('state', f); map.setFilter('state-line', f);
