@@ -51,7 +51,7 @@ void main() { fragColor = u_color; }`));
     gl.uniform4f(u.tile, ...d.tileMercatorCoords);
     gl.uniform1f(u.tr, d.projectionTransition);
     gl.uniformMatrix4fv(u.fb, false, new Float32Array(d.fallbackMatrix));   // flat matrix the globe blends into near zoom 11-12
-    gl.uniform4f(u.color, 0.84, 0.81, 0.77, 0.95);   // #E2DCD2, premultiplied alpha 0.95
+    gl.uniform4f(u.color, 0.92, 0.91, 0.89, 0.95);   // #F7F5F0, premultiplied alpha 0.95
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 0, 0);
@@ -103,7 +103,7 @@ export function createMap(first) {   // throws when WebGL is unavailable: caller
       version: 8,
       projection: { type: 'globe' },
       glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-      sky: { 'sky-color': '#090B09', 'horizon-color': '#090B09', 'fog-color': '#090B09', 'atmosphere-blend': 0 },
+      sky: { 'sky-color': '#0C0D09', 'horizon-color': '#0C0D09', 'fog-color': '#0C0D09', 'atmosphere-blend': 0 },
       sources: {
         omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet',
           attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' },
@@ -117,72 +117,72 @@ export function createMap(first) {   // throws when WebGL is unavailable: caller
         pins: { type: 'geojson', data: fc([]) },
       },
       layers: [
-        { id: 'land', type: 'background', paint: { 'background-color': '#1C2820' } },
+        { id: 'land', type: 'background', paint: { 'background-color': '#262B1C' } },
         { id: 'hillshade', type: 'hillshade', source: 'shade', paint: {
-          'hillshade-shadow-color': '#060806', 'hillshade-highlight-color': '#8A8074', 'hillshade-accent-color': '#2C3B2F',
+          'hillshade-shadow-color': '#070805', 'hillshade-highlight-color': '#A39577', 'hillshade-accent-color': '#343C25',
           'hillshade-exaggeration': 0.55, 'hillshade-illumination-direction': 315, 'hillshade-illumination-anchor': 'map' } },
         { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 9,
           filter: ['in', ['get', 'class'], ['literal', ['wood', 'farmland', 'grass', 'wetland', 'rock', 'ice']]],
-          paint: { 'fill-color': ['match', ['get', 'class'], 'wood', '#121C15', 'rock', '#2E2C28', 'ice', '#5C5850', 'wetland', '#16211D', '#24302A'],
+          paint: { 'fill-color': ['match', ['get', 'class'], 'wood', '#1A2014', 'rock', '#302D25', 'ice', '#5E5849', 'wetland', '#1B2117', '#2C3221'],
             'fill-opacity': fade(0.55) } },
         // parks: national parks / reserves / protected areas, tinted with a dashed edge
         { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', minzoom: 9,
-          paint: { 'fill-color': '#2C3B2F', 'fill-opacity': fade(0.35) } },
+          paint: { 'fill-color': '#343C25', 'fill-opacity': fade(0.35) } },
         { id: 'park-line', type: 'line', source: 'omt', 'source-layer': 'park', minzoom: 9,
-          paint: { 'line-color': '#8A8074', 'line-width': 0.8, 'line-dasharray': [4, 3], 'line-opacity': fade(0.6) } },
-        { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#0E130F' } },
+          paint: { 'line-color': '#A39577', 'line-width': 0.8, 'line-dasharray': [4, 3], 'line-opacity': fade(0.6) } },
+        { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#0B0D09' } },
         { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 9, layout: { 'line-cap': 'round' },
-          paint: { 'line-color': '#0E130F', 'line-width': ['match', ['get', 'class'], 'river', 1.6, 0.6], 'line-opacity': fade(1) } },
+          paint: { 'line-color': '#0B0D09', 'line-width': ['match', ['get', 'class'], 'river', 1.6, 0.6], 'line-opacity': fade(1) } },
         { id: 'state', type: 'fill', source: 'states', filter: ['in', ['get', 'name'], ['literal', []]],
-          paint: { 'fill-color': '#3B4D3E', 'fill-opacity': 0.35 } },
+          paint: { 'fill-color': '#55613A', 'fill-opacity': 0.35 } },
         { id: 'state-line', type: 'line', source: 'states', filter: ['in', ['get', 'name'], ['literal', []]],
-          paint: { 'line-color': 'rgba(196,185,170,0.55)', 'line-width': 1 } },
-        { id: 'grid', type: 'line', source: 'grid', paint: { 'line-color': 'rgba(196,185,170,0.10)', 'line-width': 0.5 } },
-        { id: 'coast', type: 'line', source: 'omt', 'source-layer': 'water', paint: { 'line-color': 'rgba(138,128,116,0.45)', 'line-width': 0.5 } },
+          paint: { 'line-color': 'rgba(205,190,159,0.55)', 'line-width': 1 } },
+        { id: 'grid', type: 'line', source: 'grid', paint: { 'line-color': 'rgba(205,190,159,0.10)', 'line-width': 0.5 } },
+        { id: 'coast', type: 'line', source: 'omt', 'source-layer': 'water', paint: { 'line-color': 'rgba(163,149,119,0.45)', 'line-width': 0.5 } },
         { id: 'borders', type: 'line', source: 'omt', 'source-layer': 'boundary',
           filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
-          paint: { 'line-color': 'rgba(138,128,116,0.4)', 'line-width': 0.5, 'line-dasharray': [3, 2] } },
+          paint: { 'line-color': 'rgba(163,149,119,0.4)', 'line-width': 0.5, 'line-dasharray': [3, 2] } },
         { id: 'roads', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 9,
           filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'track']]],
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], '#C4B9AA', ['secondary', 'tertiary'], '#8A8074', '#5C544A'],
+            'line-color': ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], '#CDBE9F', ['secondary', 'tertiary'], '#A39577', '#655C49'],
             'line-width': ['match', ['get', 'class'], ['motorway', 'trunk'], 1.6, 'primary', 1.3, ['secondary', 'tertiary'], 0.9, 0.5],
             'line-opacity': fade(0.7) } },
         { id: 'places', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 5,
           filter: ['in', ['get', 'class'], ['literal', ['city', 'town']]],
           layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-letter-spacing': 0.06 },
-          paint: { 'text-color': '#8A8074', 'text-halo-color': '#090B09', 'text-halo-width': 1 } },
+          paint: { 'text-color': '#A39577', 'text-halo-color': '#0C0D09', 'text-halo-width': 1 } },
         { id: 'road-names', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 11,
           filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]],
           layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'ref'], NAME], 'text-font': ['Noto Sans Regular'], 'text-size': 9 },
-          paint: { 'text-color': '#8A8074', 'text-halo-color': '#090B09', 'text-halo-width': 1 } },
+          paint: { 'text-color': '#A39577', 'text-halo-color': '#0C0D09', 'text-halo-width': 1 } },
         { id: 'villages', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 10,
           filter: ['in', ['get', 'class'], ['literal', ['village', 'hamlet']]],
           layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 9 },
-          paint: { 'text-color': '#8A8074', 'text-halo-color': '#090B09', 'text-halo-width': 1, 'text-opacity': fade(0.85) } },
+          paint: { 'text-color': '#A39577', 'text-halo-color': '#0C0D09', 'text-halo-width': 1, 'text-opacity': fade(0.85) } },
         { id: 'park-names', type: 'symbol', source: 'omt', 'source-layer': 'park', minzoom: 9,
           filter: ['==', ['geometry-type'], 'Point'],   // the park layer carries one label point per park
           layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-letter-spacing': 0.08,
             'text-transform': 'uppercase', 'text-max-width': 10 },
-          paint: { 'text-color': '#8A9A84', 'text-halo-color': '#090B09', 'text-halo-width': 1, 'text-opacity': fade(0.85) } },
+          paint: { 'text-color': '#9AA67E', 'text-halo-color': '#0C0D09', 'text-halo-width': 1, 'text-opacity': fade(0.85) } },
         // peaks: name + height, the terrain read-out at close range
         { id: 'peaks', type: 'symbol', source: 'omt', 'source-layer': 'mountain_peak', minzoom: 9,
           filter: ['all', ['==', ['get', 'class'], 'peak'], ['has', 'ele']],
           layout: { 'text-field': ['format', NAME, {}, '\n', {}, ['concat', ['to-string', ['get', 'ele']], ' m'], { 'font-scale': 0.85 }],
             'text-font': ['Noto Sans Regular'], 'text-size': 9, 'text-letter-spacing': 0.04 },
-          paint: { 'text-color': '#C4B9AA', 'text-halo-color': '#090B09', 'text-halo-width': 1, 'text-opacity': fade(0.9) } },
+          paint: { 'text-color': '#CDBE9F', 'text-halo-color': '#0C0D09', 'text-halo-width': 1, 'text-opacity': fade(0.9) } },
         { id: 'trips', type: 'line', source: 'trips', layout: { 'line-cap': 'round' },
           // past trips: faint; current trip: its ground shadow under the 3D arc
-          paint: { 'line-color': ['case', ['get', 'past'], 'rgba(138,128,116,0.4)', 'rgba(196,185,170,0.22)'], 'line-width': ['case', ['get', 'past'], 0.6, 1] } },
+          paint: { 'line-color': ['case', ['get', 'past'], 'rgba(163,149,119,0.4)', 'rgba(205,190,159,0.22)'], 'line-width': ['case', ['get', 'past'], 0.6, 1] } },
         // pulse ring under each pin; radius + opacity animated in pulse()
         { id: 'pulse', type: 'circle', source: 'pins', paint: {
-          'circle-opacity': 0, 'circle-stroke-width': 1, 'circle-stroke-color': '#E2DCD2', 'circle-pitch-alignment': 'viewport' } },
+          'circle-opacity': 0, 'circle-stroke-width': 1, 'circle-stroke-color': '#F7F5F0', 'circle-pitch-alignment': 'viewport' } },
         { id: 'pins', type: 'circle', source: 'pins', paint: {
           'circle-radius': ['case', ['get', 'current'], 4, 3],
-          'circle-color': ['case', ['get', 'current'], '#E2DCD2', '#8A8074'],
+          'circle-color': ['case', ['get', 'current'], '#F7F5F0', '#A39577'],
           'circle-stroke-width': ['case', ['get', 'current'], 5, 0],
-          'circle-stroke-color': 'rgba(196,185,170,0.18)',
+          'circle-stroke-color': 'rgba(205,190,159,0.18)',
           'circle-pitch-alignment': 'viewport' } },
         // invisible hover/click target 3px wider than each pin, so the tooltip fires near the dot, not only on it
         { id: 'pins-hit', type: 'circle', source: 'pins', paint: { 'circle-radius': ['case', ['get', 'current'], 7, 6], 'circle-opacity': 0 } },
