@@ -1,43 +1,49 @@
 // UI: fills the static DOM shells in index.html (now panel, timeline rail, card, tooltip, error line). No maths, no camera.
-import { angle } from '../camera/camera.js';
-
 export const $ = id => document.getElementById(id);
 const LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation.';
 
 const coord = p => `${Math.abs(p.lat).toFixed(2)}° ${p.lat >= 0 ? 'N' : 'S'}, ${Math.abs(p.lng).toFixed(2)}° ${p.lng >= 0 ? 'E' : 'W'}`;
 
-// ERROR state: one line where the trip text sits
-export const fail = msg => { $('trip').textContent = msg; };
+// ERROR state: one line where the count sits
+export const fail = msg => { $('count').textContent = msg; };
+
+// Card retype on each new project, one field after another, over TYPE ms while the camera flies.
+// Backspace (first 40 %): description → coordinates → place → title. Type (last 60 %): title → place → coordinates → description.
+// One cursor runs through the fields in order, so backspacing empties the last field first and typing fills the first.
+const TYPE = 1800;
+let typing, pending = [];   // rAF id; [node, final text] pairs of the running retype
+export const settle = () => { cancelAnimationFrame(typing); pending.forEach(([n, to]) => n.textContent = to); pending = []; };
+const fill = (nodes, texts, n) => nodes.forEach((node, j) => {   // first n characters across the fields, in order
+  node.textContent = texts[j].slice(0, Math.max(0, n));
+  n -= texts[j].length;
+});
+const len = texts => texts.reduce((a, t) => a + t.length, 0);
+function retype(pairs) {
+  cancelAnimationFrame(typing);
+  pending = pairs;
+  const nodes = pairs.map(([n]) => n), from = nodes.map(n => n.textContent), to = pairs.map(([, t]) => t), t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / TYPE);
+    if (k < 0.4) fill(nodes, from, Math.round(len(from) * (1 - k / 0.4)));
+    else fill(nodes, to, Math.round(len(to) * (k - 0.4) / 0.6));
+    if (k < 1) typing = requestAnimationFrame(step); else pending = [];
+  };
+  typing = requestAnimationFrame(step);
+}
 
 export let shown;   // project on the card (the case study opens this one)
 export function show(p) {
+  if (p === shown && !$('card').hidden) return;   // same project again: nothing to retype
   shown = p;
   $('c-year').textContent = p.d;
-  $('c-title').textContent = p.title;
-  $('c-place').textContent = `${p.city}, ${p.region}`;
-  $('c-coord').textContent = coord(p);
-  $('c-text').textContent = p.text || LOREM;
+  retype([[$('c-title'), p.title], [$('c-place'), `${p.city}, ${p.region}`], [$('c-coord'), coord(p)], [$('c-text'), p.text || LOREM]]);
   $('card').hidden = false;
 }
 
-// Now panel + rail for the current stop: trip line, year, count, project list, rail dots and fill.
-export function fillNow({ now, leg, cur, i, total, rail, onPick }) {
-  const b = t => Object.assign(document.createElement('b'), { textContent: t });   // city names come from the sheet: text only, never HTML
-  $('trip').replaceChildren(...(leg
-    ? [b(leg[0].city), ' → ', b(leg[1].city), ` · ${Math.round(angle(leg[0], leg[1]) * 6371).toLocaleString()} km`]
-    : ['Starting point']));
+// Now panel + rail for the current stop: year, count, rail dots and fill.
+export function fillNow({ now, cur, i, total, rail }) {
   $('year').textContent = cur.slice(0, 4);   // month stays on the card and the rail, not the big title
   $('count').textContent = `${now.length} project${now.length > 1 ? 's' : ''} · ${i + 1} of ${total}`;
-  $('list').replaceChildren(...now.map(p => {
-    const li = document.createElement('li'), b = document.createElement('button');
-    b.type = 'button';
-    b.innerHTML = '<span></span><span></span>';
-    b.children[0].textContent = p.title;
-    b.children[1].textContent = p.city;
-    b.onclick = () => onPick(p);
-    li.append(b);
-    return li;
-  }));
   rail.forEach(r => {
     r.li.classList.toggle('past', r.stop < i);
     if (r.stop === i && !r.li.classList.contains('mark')) r.li.setAttribute('aria-current', 'step'); else r.li.removeAttribute('aria-current');

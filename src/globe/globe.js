@@ -9,16 +9,17 @@ const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}
 
 let map;
 // 3D trip arc. MapLibre lines are flat, so the current leg is drawn by a small custom WebGL layer: a ~2px ribbon that
-// leaves the start pin, rises with sin(πt) to a peak mid-way and lands on the next pin. MapLibre's own globe shader
+// leaves the start pin, rises on a gentle convex sin(πt) curve to a peak mid-way and lands on the next pin. MapLibre's own globe shader
 // (projectTileFor3D) lifts each point straight up from the surface and depth-tests it, so the arc hides behind the horizon.
 // The flat ground track stays underneath as its shadow.
-const RISE = 0.12, RISE_MAX = 900e3, ARC_PX = 2.2;   // peak = 12% of trip length (max 900 km); ribbon width on screen
+const RISE = 0.25, RISE_MAX = 2000e3, ARC_PX = 2.2;   // peak = 25% of trip length (max 2000 km); ribbon width on screen
+const TILT = 30 * Math.PI / 180;   // arc plane leans this far to the left of travel, so the curve reads from above too
 const arcLayer = {
-  id: 'arc', type: 'custom', renderingMode: '3d', count: 0,
+  id: 'arc', type: 'custom', renderingMode: '3d', count: 0, fade: 0,
   onAdd(map, gl) { this.gl = gl; this.buf = gl.createBuffer(); },
   set(verts) {
     const gl = this.gl;
-    this.count = gl && verts ? verts.length / 3 : 0;
+    this.count = gl && verts ? verts.length / 4 : 0;
     if (!this.count) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
     gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
@@ -31,57 +32,72 @@ const arcLayer = {
 ${sd.vertexShaderPrelude}
 ${sd.define}
 in vec3 a_pos;
-void main() { gl_Position = projectTileFor3D(a_pos.xy, a_pos.z); }`));
+in float a_t;   // 0 at the start pin, 1 at the end pin
+out float v_t;
+void main() { v_t = a_t; gl_Position = projectTileFor3D(a_pos.xy, a_pos.z); }`));
     gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `#version 300 es
 precision highp float;
 uniform vec4 u_color;
+uniform float u_fade;   // 0 → 1: transparency sweeps from the start pin (0.5 = start gone, end solid) to the end
+in float v_t;
 out vec4 fragColor;
-void main() { fragColor = u_color; }`));
+void main() { fragColor = u_color * clamp(v_t + 1.0 - 2.0 * u_fade, 0.0, 1.0); }`));
     gl.linkProgram(p);
     const u = n => gl.getUniformLocation(p, n);
-    return (this.p ??= {})[sd.variantName] = { p, a: gl.getAttribLocation(p, 'a_pos'), u: {
+    return (this.p ??= {})[sd.variantName] = { p, a: gl.getAttribLocation(p, 'a_pos'), at: gl.getAttribLocation(p, 'a_t'), u: {
       m: u('u_projection_matrix'), tile: u('u_projection_tile_mercator_coords'), tr: u('u_projection_transition'),
-      fb: u('u_projection_fallback_matrix'), color: u('u_color') } };
+      fb: u('u_projection_fallback_matrix'), color: u('u_color'), fade: u('u_fade') } };
   },
   render(gl, args) {
     if (!this.count) return;
-    const { p, a, u } = this.prog(gl, args.shaderData), d = args.defaultProjectionData;
+    const { p, a, at, u } = this.prog(gl, args.shaderData), d = args.defaultProjectionData;
     gl.useProgram(p);
     gl.uniformMatrix4fv(u.m, false, new Float32Array(d.mainMatrix));
     gl.uniform4f(u.tile, ...d.tileMercatorCoords);
     gl.uniform1f(u.tr, d.projectionTransition);
     gl.uniformMatrix4fv(u.fb, false, new Float32Array(d.fallbackMatrix));   // flat matrix the globe blends into near zoom 11-12
     gl.uniform4f(u.color, 0.92, 0.91, 0.89, 0.95);   // #F7F5F0, premultiplied alpha 0.95
+    gl.uniform1f(u.fade, this.fade);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
-    gl.enableVertexAttribArray(a);
-    gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(a); gl.enableVertexAttribArray(at);
+    gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 16, 0);   // [x, y, z, t] per vertex
+    gl.vertexAttribPointer(at, 1, gl.FLOAT, false, 16, 12);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, this.count);
   },
 };
-// Ribbon vertices for leg a→b drawn up to progress `upto`: [mercX, mercY, metres up] × 2 per sample (left/right edge).
+// Ribbon vertices for leg a→b drawn up to progress `upto`: [mercX, mercY, metres up, t] × 2 per sample (left/right edge).
 // Ends sit on the 3D terrain so they meet the pins in the mountains too.
 function arcVerts(a, b, upto = 1, n = 128) {
   const peak = Math.min(RISE * angle(a, b) * 6371e3, RISE_MAX);
   if (peak < 1e3 || upto <= 0) return null;
+  const m = Math.max(1, Math.round(n * upto));
   const ea = map.queryTerrainElevation([a.lng, a.lat]) || 0, eb = map.queryTerrainElevation([b.lng, b.lat]) || 0;
   const half = ARC_PX / 2 / (512 * 2 ** map.getZoom());   // screen px → mercator units (same at every latitude)
-  const m = Math.max(1, Math.round(n * upto)), pts = [];
+  const pts = [];
   for (let j = 0; j <= m; j++) {
     const t = j / n, g = slerp(a, b, t), c = maplibregl.MercatorCoordinate.fromLngLat([g.lng, g.lat]);
-    pts.push([c.x, c.y, peak * Math.sin(Math.PI * t) + ea + (eb - ea) * t]);
+    const g2 = slerp(a, b, t + 1e-3), c2 = maplibregl.MercatorCoordinate.fromLngLat([g2.lng, g2.lat]);
+    let dx = c2.x - c.x; const dy = c2.y - c.y; if (Math.abs(dx) > 0.5) dx -= Math.sign(dx);   // across the antimeridian
+    const d = Math.hypot(dx, dy) || 1, h = peak * Math.sin(Math.PI * t);   // gentle convex bow: height is above the ground, so it rides the earth's curve
+    const side = h * Math.sin(TILT) * c.meterInMercatorCoordinateUnits() / d;   // left of travel = (dy, -dx) in mercator (y points south)
+    pts.push([c.x + dy * side, c.y - dx * side, h * Math.cos(TILT) + ea + (eb - ea) * t, t]);
   }
-  const out = new Float32Array(pts.length * 6);
+  const out = new Float32Array(pts.length * 8);
   pts.forEach((q, j) => {
     const r = pts[Math.min(j + 1, pts.length - 1)], l = pts[Math.max(j - 1, 0)];
     const dx = r[0] - l[0], dy = r[1] - l[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len * half, ny = dx / len * half;
-    out.set([q[0] + nx, q[1] + ny, q[2], q[0] - nx, q[1] - ny, q[2]], j * 6);
+    out.set([q[0] + nx, q[1] + ny, q[2], q[3], q[0] - nx, q[1] - ny, q[2], q[3]], j * 8);
   });
   return out;
 }
 let arcArgs = [];
-export const setArc = (leg, upto) => { arcArgs = [leg, upto]; arcLayer.set(leg ? arcVerts(...leg, upto) : null); map.triggerRepaint(); };
+// fade: 0 solid … 1 gone, sweeping from the start pin; the ground shadow fades as a whole alongside
+export const setArc = (leg, upto, fade = 0) => {
+  arcArgs = [leg, upto, fade]; arcLayer.fade = fade; arcLayer.set(leg ? arcVerts(...leg, upto) : null);
+  map.setPaintProperty('trips', 'line-opacity', 1 - fade); map.triggerRepaint();
+};
 const fc = features => ({ type: 'FeatureCollection', features });
 
 // Lat/long grid every 15°, densified so lines follow the globe's curve
@@ -117,22 +133,22 @@ export function createMap(first) {   // throws when WebGL is unavailable: caller
         pins: { type: 'geojson', data: fc([]) },
       },
       layers: [
-        { id: 'land', type: 'background', paint: { 'background-color': '#262B1C' } },
+        { id: 'land', type: 'background', paint: { 'background-color': '#131B0E' } },
         { id: 'hillshade', type: 'hillshade', source: 'shade', paint: {
-          'hillshade-shadow-color': '#070805', 'hillshade-highlight-color': '#A39577', 'hillshade-accent-color': '#343C25',
+          'hillshade-shadow-color': '#030402', 'hillshade-highlight-color': '#A39577', 'hillshade-accent-color': '#1C2613',
           'hillshade-exaggeration': 0.55, 'hillshade-illumination-direction': 315, 'hillshade-illumination-anchor': 'map' } },
         { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 9,
           filter: ['in', ['get', 'class'], ['literal', ['wood', 'farmland', 'grass', 'wetland', 'rock', 'ice']]],
-          paint: { 'fill-color': ['match', ['get', 'class'], 'wood', '#1A2014', 'rock', '#302D25', 'ice', '#5E5849', 'wetland', '#1B2117', '#2C3221'],
+          paint: { 'fill-color': ['match', ['get', 'class'], 'wood', '#0C1309', 'rock', '#302D25', 'ice', '#5E5849', 'wetland', '#0D130A', '#182110'],
             'fill-opacity': fade(0.55) } },
         // parks: national parks / reserves / protected areas, tinted with a dashed edge
         { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', minzoom: 9,
-          paint: { 'fill-color': '#343C25', 'fill-opacity': fade(0.35) } },
+          paint: { 'fill-color': '#1C2613', 'fill-opacity': fade(0.35) } },
         { id: 'park-line', type: 'line', source: 'omt', 'source-layer': 'park', minzoom: 9,
           paint: { 'line-color': '#A39577', 'line-width': 0.8, 'line-dasharray': [4, 3], 'line-opacity': fade(0.6) } },
-        { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#0B0D09' } },
+        { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#000000' } },
         { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 9, layout: { 'line-cap': 'round' },
-          paint: { 'line-color': '#0B0D09', 'line-width': ['match', ['get', 'class'], 'river', 1.6, 0.6], 'line-opacity': fade(1) } },
+          paint: { 'line-color': '#000000', 'line-width': ['match', ['get', 'class'], 'river', 1.6, 0.6], 'line-opacity': fade(1) } },
         { id: 'state', type: 'fill', source: 'states', filter: ['in', ['get', 'name'], ['literal', []]],
           paint: { 'fill-color': '#55613A', 'fill-opacity': 0.35 } },
         { id: 'state-line', type: 'line', source: 'states', filter: ['in', ['get', 'name'], ['literal', []]],
@@ -173,9 +189,9 @@ export function createMap(first) {   // throws when WebGL is unavailable: caller
             'text-font': ['Noto Sans Regular'], 'text-size': 9, 'text-letter-spacing': 0.04 },
           paint: { 'text-color': '#CDBE9F', 'text-halo-color': '#0C0D09', 'text-halo-width': 1, 'text-opacity': fade(0.9) } },
         { id: 'trips', type: 'line', source: 'trips', layout: { 'line-cap': 'round' },
-          // past trips: faint; current trip: its ground shadow under the 3D arc
-          paint: { 'line-color': ['case', ['get', 'past'], 'rgba(163,149,119,0.4)', 'rgba(205,190,159,0.22)'], 'line-width': ['case', ['get', 'past'], 0.6, 1] } },
-        // pulse ring under each pin; radius + opacity animated in pulse()
+          // the leg being flown: its ground shadow under the 3D arc
+          paint: { 'line-color': 'rgba(205,190,159,0.22)', 'line-width': 1 } },
+        // pulse ring under the current stop's pins; radius + opacity animated in pulse()
         { id: 'pulse', type: 'circle', source: 'pins', paint: {
           'circle-opacity': 0, 'circle-stroke-width': 1, 'circle-stroke-color': '#F7F5F0', 'circle-pitch-alignment': 'viewport' } },
         { id: 'pins', type: 'circle', source: 'pins', paint: {
@@ -194,7 +210,7 @@ export function createMap(first) {   // throws when WebGL is unavailable: caller
 }
 
 export const pinFeatures = (P, cur) => fc(P.map(p => ({ type: 'Feature', properties: { ...p, current: p.d === cur }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } })));
-export const tripFeatures = legs => fc(legs.map(l => ({ type: 'Feature', properties: { past: l.past }, geometry: { type: 'LineString', coordinates: l.coords } })));
+export const tripFeatures = coords => fc(coords ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }] : []);
 export const setStates = list => {
   const f = ['in', ['get', 'name'], ['literal', [...new Set(list.map(p => p.state || p.region))]]];
   map.setFilter('state', f); map.setFilter('state-line', f);
@@ -205,8 +221,8 @@ export const setStates = list => {
 const PULSE = reduce ? 4000 : 2200;   // ms per ring
 function pulse(now) {
   const k = now % PULSE / PULSE;
-  map.setPaintProperty('pulse', 'circle-radius', ['case', ['get', 'current'], 4.5 + k * 16, 3 + k * 9]);
-  map.setPaintProperty('pulse', 'circle-stroke-opacity', ['case', ['get', 'current'], 0.75 * (1 - k), 0.28 * (1 - k)]);
+  map.setPaintProperty('pulse', 'circle-radius', 4.5 + k * 16);
+  map.setPaintProperty('pulse', 'circle-stroke-opacity', ['case', ['get', 'current'], 0.75 * (1 - k), 0]);   // only the current stop pulses
   requestAnimationFrame(pulse);
 }
 

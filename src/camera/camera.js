@@ -40,6 +40,6 @@ export function fly(to, ms, onDone, onFrame = () => {}) {
     else { landing = null; onDone(); }
   })(t0);
 }
-// Finish a flight now: stop the camera and run its landing (full trip lines, arc, state highlight).
+// Finish a flight now: stop the camera and run its landing (state highlight, trip path fade).
 // Called when the map is grabbed, and before open/case-study start a new flight, so a cut-off flight never leaves a half-drawn trip.
 export const land = () => { if (!landing) return; cancelAnimationFrame(raf); const done = landing; landing = null; done(); };
