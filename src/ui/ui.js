@@ -42,17 +42,18 @@ export function fillNow({ now, leg, cur, i, total, rail, onPick }) {
     r.li.classList.toggle('past', r.stop < i);
     if (r.stop === i && !r.li.classList.contains('mark')) r.li.setAttribute('aria-current', 'step'); else r.li.removeAttribute('aria-current');
   });
-  $('fill').style.width = `calc((100% - 6px) * ${rail.find(r => r.date === cur).pos})`;
+  $('fill').style.width = `calc((100% - 6px) * ${1 - rail.find(r => r.date === cur).pos})`;   // from the newest (right) back to here
 }
 
-// Timeline rail, newest on the left: every year with work gets a big dot, spaced equally; that year's month projects
-// (newest first) split the gap between the year after it and the year itself. Every project dot is a scroll stop.
+// Timeline rail, oldest on the left (scroll still starts at the newest, on the right, and walks left): every year with work
+// gets a big dot, spaced equally; that year's month projects split the gap between the year itself and the year after it.
+// Every project dot is a scroll stop.
 // A year with no year-only project is a marker: clicking it goes to that year's earliest project, the dot just before it.
 export function buildRail(P, dates, go) {
   const yrs = [...new Set(dates.map(d => d.slice(0, 4)))];
   return yrs.flatMap((y, k) => {
     const months = dates.filter(d => d.length > 4 && d.startsWith(y));
-    const at = (j) => (k - 1 + j / (months.length + 1)) / Math.max(1, yrs.length - 1);
+    const at = (j) => 1 - (k - 1 + j / (months.length + 1)) / Math.max(1, yrs.length - 1);   // 1 - … mirrors it: newest at the right
     return [...months.map((d, j) => ({ date: d, pos: at(j + 1) })), { date: y, year: y, pos: at(months.length + 1) }];
   }).map(r => {
     const stop = dates.indexOf(r.date), li = document.createElement('li'), b = document.createElement('button');

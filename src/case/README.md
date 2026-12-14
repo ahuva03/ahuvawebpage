@@ -14,12 +14,12 @@ STOP ──cta──▶ busy (1.5 s) ──▶ open ──"← Atlas" / Esc / Ne
 | Node | Path | SubFunctions | Type | Status |
 |---|---|---|---|---|
 | CASE | `./case.js` | initCase, openCase, exitCase, caseMode, build | leaf (for now) | built |
-| WEAVE | `./weave.js` | weave | leaf | built |
+| WEAVE | `./weave.js` | weave (fixed strip order) | leaf | built |
 
 How it works:
 - **Open:** zoom via `fly()` 1.5 s; each frame `shift()` moves the centre so the site sits mid map-area (not `map.setPadding`: it throws on the globe in MapLibre 5.6). `.card.case` (1.0 s) + strip fade (1.0 s) in `src/ui/style.css`.
-- **Strip:** `[gap = map + card] [media] [text blocks woven in] [Next project →]`; the card rides along via `translateX(-scrollLeft)`.
-- **Media:** `projects/media.json` → `projects/<folder>/<file>`; no folder yet → placeholder photos (`ponytail:` marked, delete when every project has media).
+- **Strip:** `[gap = map + card] [media] [text 1–3 at fixed spots: after media 1, after media 3, at the end] [Next project →]`; the card rides along via `translateX(-scrollLeft)`.
+- **Media:** `projects/media.json` → `projects/<folder>/<file>`; no folder yet → text blocks only.
 - **Exit / Next:** strip fades, card glides back, camera flies out; Next = exit + `go(i + 1)`.
 
 ## Merges

@@ -80,8 +80,8 @@ addEventListener('wheel', e => {
 addEventListener('keydown', e => {
   if (caseMode() === 'open' && e.key === 'Escape') return exitCase(relight);
   if (caseMode() !== 'globe') return;   // arrows scroll the focused strip natively
-  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(i + 1);
-  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') go(i - 1);
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') go(i + 1);   // older = left on the rail, down like the wheel
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') go(i - 1);
   else if (e.key === 'Escape') $('card').hidden = true;
 });
 $('close').onclick = () => $('card').hidden = true;
