@@ -114,18 +114,15 @@ export function createMap(first) {   // throws when WebGL is unavailable: caller
     center: [first.lng, first.lat], zoom: baseZoom(first.lat), pitch: VIEW.pitch, maxPitch: 85,
     scrollZoom: false, keyboard: false,      // wheel = timeline, arrows = timeline
     doubleClickZoom: false, boxZoom: false, touchZoomRotate: false, touchPitch: false, dragRotate: false,  // fixed zoom: drag to turn only
-    attributionControl: { compact: true,
-      customAttribution: 'Built by karthikiyer365. For more works check out <a href="https://karthikiyer.info" target="_blank">karthikiyer.info</a>' },
+    attributionControl: false,   // credits live in our own strip (#credits in index.html)
     style: {
       version: 8,
       projection: { type: 'globe' },
       glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
       sky: { 'sky-color': '#0C0D09', 'horizon-color': '#0C0D09', 'fog-color': '#0C0D09', 'atmosphere-blend': 0 },
       sources: {
-        omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet',
-          attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' },
-        shade: { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 15,
-          attribution: 'Terrain: <a href="https://github.com/tilezen/joerd" target="_blank">Tilezen / AWS</a>' },
+        omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+        shade: { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
         relief: { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
         grid: { type: 'geojson', data: graticule() },
         // Natural Earth 10m admin-1: every state of India and USA (simplified to 0.02°, sub-pixel at globe view).
@@ -206,9 +203,6 @@ export function createMap(first) {   // throws when WebGL is unavailable: caller
       ],
     },
   });
-  // MapLibre opens the credits box on load; marking it compact ourselves keeps it shut until the (i) is clicked
-  const credits = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
-  credits.classList.add('maplibregl-compact'); credits.classList.remove('maplibregl-compact-show'); credits.removeAttribute('open');
   map.on('zoom', () => setArc(...arcArgs));   // ribbon width is baked per zoom: rebuild so it stays ARC_PX thin when zooming in
   return map;
 }

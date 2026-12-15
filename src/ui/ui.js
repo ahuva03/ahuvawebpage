@@ -31,6 +31,14 @@ function retype(pairs) {
   typing = requestAnimationFrame(step);
 }
 
+// Credits: (i) lifts the page by the strip's height (it may wrap on phones) to show it.
+const info = $('info'), box = $('credits');
+info.onclick = () => {
+  const open = info.getAttribute('aria-expanded') !== 'true';
+  info.setAttribute('aria-expanded', open); box.inert = !open;
+  document.body.style.transform = open ? `translateY(-${box.offsetHeight}px)` : '';
+};
+
 export let shown;   // project on the card (the case study opens this one)
 export function show(p) {
   if (p === shown && !$('card').hidden) return;   // same project again: nothing to retype
