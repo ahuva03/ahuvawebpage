@@ -97,7 +97,16 @@ addEventListener('keydown', e => {
 $('close').onclick = () => $('card').hidden = true;
 // CASE: "View case study" opens the strip (src/case/); leaving relights the stop's states
 const relight = () => setStates(P.filter(p => p.d === cur));
-initCase(map, { exit: relight, next: () => { relight(); go(i + 1); }, hasNext: () => i < dates.length - 1 });
+// CASE → next CASE: the timeline moves on quietly (no flight, no arc); the card shows the new stop's first project
+function step() {
+  i += 1; cur = dates[i];
+  const now = P.filter(p => p.d === cur);
+  fillNow({ now, cur, i, total: dates.length, rail });
+  map.getSource('pins').setData(pinFeatures(P, cur));
+  show(now[0]);
+  return now[0];
+}
+initCase(map, { exit: relight, step, hasNext: () => i < dates.length - 1 });
 $('cta').onclick = openCase;
 
 const rail = buildRail(P, dates, go);

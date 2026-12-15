@@ -25,7 +25,7 @@ Later: build the case-study page (design: [`docs/case-study/README.md`](../case-
 | CTRL | `src/ctrl/` | render, open, go (+ boot, inputs) | parent | built |
 | CAMERA | `src/camera/` | baseZoom, slerp, ease, fly, land | parent | built |
 | DATA | `src/data/` | loadProjects, parseCSV, toProject, datesOf, slug | parent | built |
-| CASE | `src/case/` | initCase, openCase, exitCase, caseMode, weave | parent | built |
+| CASE | `src/case/` | initCase, openCase, exitCase, caseMode, album | parent | built |
 
 Outside `src/`: `projects/` (case-study media + `media.json`), `tools/` (`media.mjs` list generator, `check.mjs` helper checks), `.github/workflows/media.yml` (rebuilds `media.json` on push to main).
 Shared files stay at the root: `index.html` (markup shell, loads `src/ctrl/main.js`) and `states.json` (the map style loads it by relative URL).
