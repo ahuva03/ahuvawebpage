@@ -16,6 +16,7 @@
   --sr: env(safe-area-inset-right, 0px);
   --st: env(safe-area-inset-top, 0px);
   --sb: env(safe-area-inset-bottom, 0px);
+  --cw: min(66.667vh, 60vw);   /* case-study text panel, outer width: 2:3 at full height (60vw cap for tall/narrow windows) */
   color-scheme: dark;
 }
 html, body { height: 100%; margin: 0; }
@@ -52,7 +53,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .rail li[aria-current="step"] .dot { background: var(--fg); border-color: var(--fg); transform: scale(1.3); }
 .rail li[aria-current="step"] button { color: var(--fg); }
 
-.card { position: fixed; z-index: 3; top: calc(110px + var(--st)); right: calc(39px + 2cm + var(--sr)); width: min(300px, calc(100vw - 48px)); max-height: calc(100% - 230px - var(--st) - var(--sb)); overflow: auto; background: var(--paper); color: var(--ink); border: 1px solid transparent; border-radius: 2px; padding: 20px; display: grid; gap: 12px; }
+.card { position: fixed; z-index: 3; top: calc(110px + var(--st)); right: calc(39px + 2cm + var(--sr)); width: min(348px, calc(100vw - 48px)); max-height: calc(100% - 230px - var(--st) - var(--sb)); overflow: auto; background: var(--paper); color: var(--ink); border: 1px solid transparent; border-radius: 2px; padding: 20px; }
+.card .text { display: grid; gap: 12px; }
 .card h2 { margin: 0; font: 500 21px var(--display); line-height: 1.2; color: var(--accent); text-transform: uppercase; text-wrap: balance; }
 .card .meta { font: 300 11px var(--mono); color: var(--ink); display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
 .card p { margin: 0; font-size: 14px; line-height: 1.6; }
@@ -72,23 +74,39 @@ body { transition: transform .4s ease; }
 #credits span:last-child { text-align: right; }
 #credits a { color: inherit; }
 
-/* Case study: card fills the height in place and the strip fades in (1.0 s) while the camera zooms (1.5 s, src/case/case.js) */
-.card { transition: top 1s, min-height 1s, padding 1s, background-color 1s, border-color 1s; }
-.card.case { top: 0; min-height: calc(72vh - 22px); max-height: none; padding-top: 28vh; align-content: start; border-color: transparent; }   /* 72vh - 22px = full height minus padding + border */
-.card.case .cta, .card.case .close { display: none; }
-.card.leaving { transition-property: top, min-height, padding, background-color, border-color, transform; }
+/* Case study: card fills the screen (3 s) while the camera zooms (3.5 s, src/case/case.js) */
+.card { transition: top 3s, right 3s, min-height 3s, width 3s, padding 3s, background-color 3s, border-color 3s; }   /* case fill; zoom = T in case.js */
+/* case: one white block, text column --cw wide on the left, album the rest of a screen on the right; it grows up, down,
+   left (text column) and right (album) at once, keeping the text column's right edge where the card's was */
+.card.case { top: 0; right: calc(39px + 2cm + var(--sr) - (100vw - var(--cw))); padding-right: calc(100vw - var(--cw) + 20px); overflow: hidden; width: calc(var(--cw) - 42px); min-height: calc(72vh - 22px); max-height: calc(72vh - 22px); padding-top: 28vh; align-content: start; border-color: transparent; border-radius: 0; }   /* 72vh - 22px = full height minus padding + border; - 42px = side padding + border */
+.card.case .text { max-height: calc(72vh - 22px); overflow: auto; }   /* long texts scroll in their column */
+.card.case .text > *, .card.case .more > * { max-width: 60ch; }   /* lines stay readable in the wider panel */
+.card.case .cta, .card.case .close { display: none; }   /* class, not #cta: the swipe's card copy has no ids */
+.card .more { display: grid; gap: 12px; }   /* case only: texts 1–3 */
+.card.leaving { overflow: hidden; transition-property: top, right, min-height, width, padding, background-color, border-color, transform; }
 .brand, .now, .rail { transition: opacity 1s; }
 .incase .brand, .incase .now, .incase .rail { opacity: 0; pointer-events: none; }
 #strip { position: fixed; inset: 0; z-index: 2; display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; opacity: 0; pointer-events: none; transition: opacity 1s; outline: none; }
 #strip::-webkit-scrollbar { display: none; }
-#strip.on { opacity: 1; pointer-events: auto; }
+#strip.on { opacity: 1; pointer-events: auto; transition: none; }   /* in at once (only spacers now: the page is the card); out fades 1 s */
 #strip > * { flex: none; height: 100vh; }
 #strip .gap { pointer-events: none; }
-#strip img, #strip video { display: block; width: auto; object-fit: cover; background: #111; }
-#strip .txt { width: min(520px, 40vw); box-sizing: border-box; padding: 28vh 48px 0; background: var(--paper); display: grid; align-content: start; gap: 16px; }
-#strip .txt p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-muted); max-width: 44ch; }
-#strip .txt p:first-child { color: var(--ink); font-size: 17px; }   /* first line of the cell leads */
-#strip .end { width: 60vw; display: grid; place-items: center; background: var(--bg); }
+/* Album: whole media centred, crossfade 0.8 s; arrows at the sides, one dot per media at the bottom */
+.card .album { position: absolute; top: 0; bottom: 0; left: var(--cw); right: 0; }   /* the card's right half: from the text column to the card's edge (grows with the fill) */
+.card .album .reel { position: absolute; inset: 0; opacity: 0; transition: opacity .3s; }   /* out: quick fade */
+.card .album.ready .reel { opacity: 1; transition: opacity 1s 1.5s; }   /* in: lands on the white 1.5 s into the 3 s fill, 1 s fade */
+.card .album .reel > img, .card .album .reel > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .8s; }
+.card .album .reel > .on { opacity: 1; }
+.card .album .prev, .card .album .next { position: absolute; top: 50%; z-index: 1; transform: translateY(-50%); padding: 12px 18px; font-size: 40px; line-height: 1; color: var(--ink); opacity: .6; transition: opacity .2s; }
+.card .album .prev { left: 8px; }
+.card .album .next { right: 8px; }
+.card .album .prev:hover, .card .album .next:hover { opacity: 1; }
+.card .album .dots { position: absolute; left: 0; right: 0; bottom: 28px; z-index: 1; display: flex; justify-content: center; gap: 10px; }
+.card .album .dots button { width: 8px; height: 8px; border: 1px solid var(--accent); border-radius: 50%; opacity: .6; }
+.card .album .dots .on { background: var(--accent); opacity: 1; }   /* title magenta */
+#strip .ghost { position: relative; top: 0; right: auto; height: auto; z-index: auto; transform: none; transition: none; }   /* still card copy during the swipe */
+#next { position: fixed; z-index: 4; left: calc(21px + var(--sl)); bottom: calc(24px + var(--sb)); font-size: 12px; color: var(--accent); border-bottom: 1px solid var(--accent); padding-bottom: 2px; opacity: 0; pointer-events: none; transition: opacity .4s; }
+.incase.atend #next { opacity: 1; pointer-events: auto; }   /* bottom left, only once scrolled to the end */
 #bar { position: fixed; left: 0; bottom: 0; z-index: 4; height: 2px; width: 0; background: var(--fg); opacity: 0; transition: opacity .4s; }
 #back { position: fixed; z-index: 4; top: calc(22px + var(--st)); left: calc(24px + var(--sl)); font: 400 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; opacity: 0; pointer-events: none; transition: opacity .4s; mix-blend-mode: difference; }
 .incase #bar, .incase #back { opacity: 1; pointer-events: auto; }
