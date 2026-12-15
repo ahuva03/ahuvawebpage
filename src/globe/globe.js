@@ -114,7 +114,8 @@ export function createMap(first) {   // throws when WebGL is unavailable: caller
     center: [first.lng, first.lat], zoom: baseZoom(first.lat), pitch: VIEW.pitch, maxPitch: 85,
     scrollZoom: false, keyboard: false,      // wheel = timeline, arrows = timeline
     doubleClickZoom: false, boxZoom: false, touchZoomRotate: false, touchPitch: false, dragRotate: false,  // fixed zoom: drag to turn only
-    attributionControl: { compact: true },
+    attributionControl: { compact: true,
+      customAttribution: 'Built by karthikiyer365. For more works check out <a href="https://karthikiyer.info" target="_blank">karthikiyer.info</a>' },
     style: {
       version: 8,
       projection: { type: 'globe' },
@@ -205,6 +206,9 @@ export function createMap(first) {   // throws when WebGL is unavailable: caller
       ],
     },
   });
+  // MapLibre opens the credits box on load; marking it compact ourselves keeps it shut until the (i) is clicked
+  const credits = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
+  credits.classList.add('maplibregl-compact'); credits.classList.remove('maplibregl-compact-show'); credits.removeAttribute('open');
   map.on('zoom', () => setArc(...arcArgs));   // ribbon width is baked per zoom: rebuild so it stays ARC_PX thin when zooming in
   return map;
 }
