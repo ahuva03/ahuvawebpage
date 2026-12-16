@@ -2,7 +2,7 @@
 import { loadProjects, PROJECTS_URL, datesOf } from '../data/data.js';
 import { reduce, baseZoom, angle, legLine, fly, land, flying, useMap } from '../camera/camera.js';
 import { createMap, ready, setArc, pinFeatures, tripFeatures, setStates } from '../globe/globe.js';
-import { $, show, fail, fillNow, buildRail, bindTip } from '../ui/ui.js';
+import { $, show, fail, fillNow, buildRail, buildCats, bindTip } from '../ui/ui.js';
 import { initCase, openCase, exitCase, caseMode } from '../case/case.js';
 
 // BOOT
@@ -110,5 +110,6 @@ initCase(map, { exit: relight, step, hasNext: () => i < dates.length - 1 });
 $('cta').onclick = openCase;
 
 const rail = buildRail(P, dates, go);
+buildCats(P, rail);   // category list under the year: picks light up rail dots
 bindTip(map, P, p => go(dates.indexOf(p.d), p));   // jump the timeline to this pin's stop
 ready(() => render());

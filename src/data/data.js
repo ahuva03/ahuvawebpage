@@ -3,7 +3,8 @@
 // Sheet edits show up here ~5 min later (Google's publish cache).
 // Columns: year, month (blank = sits on the year dot), title, city, region, state (name in states.json, blank = region),
 //          lat, lng, brief (card copy, blank = placeholder), hidden (TRUE = left out),
-//          text 1, text 2, text 3 (case-study text blocks, blank = left out). Other columns are ignored.
+//          text 1, text 2, text 3 (case-study text blocks, blank = left out), categories (codes, comma-separated).
+//          Other columns are ignored.
 // year/month are separate numbers because Sheets turns '2019.10' into 2019.1.
 export const PROJECTS_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ-RJ48y5UhICs6JECsHHdEhFKTPQITwVAswjTrZKPRMpanq1QJAcLA0z_le1_clwGMNZLdQ2X94pgR/pub?output=csv';
 
@@ -31,8 +32,12 @@ export function toProject(r) {
   if (!ok) { console.warn('projects.csv: skipped row', r); return null; }
   return { d: m ? `${y}.${String(m).padStart(2, '0')}` : `${y}`, title: r.title, city: r.city || r.title, region: r.region,
     state: r.state || undefined, lat, lng, text: r.brief, folder: slug(r.title),
-    texts: [r['text 1'], r['text 2'], r['text 3']] };
+    texts: [r['text 1'], r['text 2'], r['text 3']], tags: (r.categories || '').split(',').map(c => c.trim()).filter(Boolean) };
 }
+
+// Category code (sheet) → name on the card. A code not listed here shows title-cased, so a new one never disappears.
+const CATEGORIES = { SELF: 'Personal', LEARNING: 'Learning', DESIGN: 'Design', RESEARCH: 'Research', ARCH: 'Architecture', LANDSCAPES: 'Landscapes', COMMUNITY: 'Community' };
+export const category = c => CATEGORIES[c.toUpperCase()] ?? c[0].toUpperCase() + c.slice(1).toLowerCase();
 
 // Case-study media folder: projects/<folder>/, named from the title ('Shunya Farms' → 'shunya-farms').
 export const slug = s => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
