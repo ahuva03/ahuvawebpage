@@ -6,7 +6,7 @@
 // "Next project →" (#next, bottom left) shows once scrolled to the end and swipes straight into the next case (swap).
 import { fly, land, baseZoom, reduce } from '../camera/camera.js';
 import { setStates } from '../globe/globe.js';
-import { $, shown, settle } from '../ui/ui.js';
+import { $, shown, settle, retype } from '../ui/ui.js';
 
 const T = 3500, SWIPE = reduce ? 0 : 900;
 const strip = $('strip'), bar = $('bar'), card = $('card'), side = $('c-side'), next = $('next');
@@ -79,9 +79,10 @@ function album(els) {
 async function page(p) {
   const files = (await MEDIA)[p.folder] || [];
   card.querySelectorAll('.more, .album').forEach(x => x.remove());
-  const more = el('div', 'more');
-  more.append(...p.texts.filter(Boolean).map(t => { const d = el('div'); d.append(...t.split(/\n+/).map(l => el('p', '', l))); return d; }));
+  const more = el('div', 'more'), lines = [];
+  more.append(...p.texts.filter(Boolean).map(t => { const d = el('div'); d.append(...t.split(/\n+/).map(l => { const q = el('p'); lines.push([q, l]); return q; })); return d; }));
   side.append(more); side.scrollTop = 0;
+  retype(lines);   // texts 1–3 type in, like the card's own fields
   next.textContent = on.hasNext() ? 'Next project →' : '← Back to Atlas';
   const box = album(files.map(f => media(`projects/${p.folder}/${f}`)));
   card.append(box);
@@ -124,6 +125,7 @@ async function swap() {
   card.querySelectorAll('video').forEach(v => v.pause());
   const p = on.step(); settle();   // timeline moves on quietly; the card shows the next project at once (no retype)
   (await page(p)).classList.add('ready');   // already in place: no fade during the swipe
+  settle();   // texts 1–3 complete too: the page copy below is a still
   strip.append(ghost());
   await slide(strip.scrollWidth - strip.clientWidth, SWIPE);
   strip.replaceChildren(...spacers());

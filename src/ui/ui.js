@@ -20,7 +20,7 @@ const fill = (nodes, texts, n) => nodes.forEach((node, j) => {   // first n char
   n -= texts[j].length;
 });
 const len = texts => texts.reduce((a, t) => a + t.length, 0);
-function retype(pairs) {
+export function retype(pairs) {   // also types in the case page's texts 1–3 (case.js page)
   cancelAnimationFrame(typing);
   pending = pairs;
   const nodes = pairs.map(([n]) => n), from = nodes.map(n => n.textContent), to = pairs.map(([, t]) => t), t0 = performance.now();
