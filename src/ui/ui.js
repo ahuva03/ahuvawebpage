@@ -1,4 +1,6 @@
 // UI: fills the static DOM shells in index.html (now panel, timeline rail, card, tooltip, error line). No maths, no camera.
+import { category } from '../data/data.js';
+
 export const $ = id => document.getElementById(id);
 const LOREM = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation.';
 
@@ -8,7 +10,7 @@ const coord = p => `${Math.abs(p.lat).toFixed(2)}° ${p.lat >= 0 ? 'N' : 'S'}, $
 export const fail = msg => { $('count').textContent = msg; };
 
 // Card retype on each new project, one field after another, over TYPE ms while the camera flies.
-// Backspace (first 40 %): description → coordinates → place → title. Type (last 60 %): title → place → coordinates → description.
+// Backspace (first 40 %): description → categories → coordinates → place → title. Type (last 60 %): the other way round.
 // One cursor runs through the fields in order, so backspacing empties the last field first and typing fills the first.
 const TYPE = 1800;
 let typing, pending = [];   // rAF id; [node, final text] pairs of the running retype
@@ -44,7 +46,9 @@ export function show(p) {
   if (p === shown && !$('card').hidden) return;   // same project again: nothing to retype
   shown = p;
   $('c-year').textContent = p.d;
-  retype([[$('c-title'), p.title], [$('c-place'), `${p.city}, ${p.region}`], [$('c-coord'), coord(p)], [$('c-text'), p.text || LOREM]]);
+  $('c-tags').hidden = !p.tags.length;   // no categories → no empty line
+  retype([[$('c-title'), p.title], [$('c-place'), `${p.city}, ${p.region}`], [$('c-coord'), coord(p)],
+    [$('c-tags'), p.tags.map(category).join(' · ')], [$('c-text'), p.text || LOREM]]);
   $('card').hidden = false;
 }
 
@@ -57,6 +61,21 @@ export function fillNow({ now, cur, i, total, rail }) {
     if (r.stop === i && !r.li.classList.contains('mark')) r.li.setAttribute('aria-current', 'step'); else r.li.removeAttribute('aria-current');
   });
   $('fill').style.width = `calc((100% - 6px) * ${1 - rail.find(r => r.date === cur).pos})`;   // from the newest (right) back to here
+}
+
+// Category list under the big year: every category in the sheet, several can be picked; the rail dots of stops with a
+// project in any picked category turn magenta (.hit).
+export function buildCats(P, rail) {
+  const up = c => c.toUpperCase(), on = new Set();
+  const codes = [...new Set(P.flatMap(p => p.tags.map(up)))].sort((a, b) => category(a).localeCompare(category(b)));
+  const paint = () => rail.forEach(r => r.li.classList.toggle('hit', P.some(p => p.d === r.date && p.tags.some(c => on.has(up(c))))));
+  $('cats').replaceChildren(...codes.map(c => {
+    const li = document.createElement('li'), b = Object.assign(document.createElement('button'), { type: 'button', textContent: category(c) });
+    b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => { on.has(c) ? on.delete(c) : on.add(c); b.setAttribute('aria-pressed', on.has(c)); paint(); };
+    li.append(b);
+    return li;
+  }));
 }
 
 // Timeline rail, oldest on the left (scroll still starts at the newest, on the right, and walks left): every year with work

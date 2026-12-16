@@ -20,7 +20,7 @@ node tools/check.mjs            # optional: checks the pure helpers (Node 20+)
 
 ### Adding a project
 
-1. Add a row to the Google Sheet: `title`, `year`, `month`, `lat`, `lng`, `brief`, `text 1`, `text 2`, `text 3`.
+1. Add a row to the Google Sheet: `title`, `year`, `month`, `lat`, `lng`, `brief`, `text 1`, `text 2`, `text 3`, `categories` (codes, comma-separated: SELF, LEARNING, DESIGN, RESEARCH, ARCH, LANDSCAPES, COMMUNITY).
 2. Put its media in `projects/<title-lowercase-dashed>/` as `<folder>_<n>.<ext>` ([rules](projects/README.md)).
 3. Push to `main`. A GitHub Action rebuilds `projects/media.json`.
 

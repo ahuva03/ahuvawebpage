@@ -23,6 +23,7 @@
   <div class="count" id="count"></div>
   <div class="year" id="year">2019</div>
 </section>
+<ul class="cats" id="cats" aria-label="Categories"></ul>   <!-- one line above the rail, its length; filled by buildCats, src/ui/ui.js -->
 
 <nav class="rail" aria-label="Timeline">
   <ol id="rail"><span class="track"></span><span class="fill" id="fill"></span></ol>
@@ -34,6 +35,7 @@
     <div class="count" id="c-year"></div>
     <h2 id="c-title"></h2>
     <div class="meta"><span id="c-place"></span><span id="c-coord"></span></div>
+    <div class="count" id="c-tags"></div>   <!-- categories, in the date line's style -->
     <p id="c-text"></p>
     <button class="cta" id="cta">View case study</button>
   </div>
